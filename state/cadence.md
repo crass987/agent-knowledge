@@ -11,3 +11,4 @@ prune | 30 | 2026-11-05 | active
 budgets | 30 | never | planned
 estate | 7 | 2026-11-24 | active
 am-update | 7 | 2026-11-24 | active
+ssg-update | 14 | 2026-11-07 | active

@@ -30,7 +30,6 @@ Load the relevant SKILL.md when the task matches. Grouped by track: **Discovery*
 | excalidraw deck, колода, слайды excalidraw, презентация excalidraw, переложи доклад в деку, вылезание текста | `excalidraw-deck/SKILL.md` |
 | update artifacts, refresh profiles, C2 audit/fix, sync repos and docs, обнови артефакты, am-update | `am-update/SKILL.md` |
 | вид работ, разметка тикетов, CAPEX OPEX, Tempo, специализированная разработка, mark work type, классификация задач по видам работ | `vid-rabot/SKILL.md` |
-| coding task, write or fix code, refactor, over-engineering, bloat, наименьшая правка, ponytail, yagni | `ponytail/SKILL.md` |
 
 ## Knowledge-Meta — the harness knowledge layer
 

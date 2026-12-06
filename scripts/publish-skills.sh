@@ -40,6 +40,13 @@ fi
 #  Override:  EXCLUDE_SKILLS="prune improve-skill" ./publish-skills.sh
 EXCLUDE_SKILLS="${EXCLUDE_SKILLS:-prune}"
 
+# Third-party skills the owner keeps personal (both MIT): ponytail and the Replica set,
+# which is invoked by hand. Not published. Excluded on top of EXCLUDE_SKILLS. To publish
+# them once:   PERSONAL_SKILLS="" ./scripts/publish-skills.sh
+# Keep their rows out of skills/_INDEX.md: that file is published as the team index.
+PERSONAL_SKILLS="${PERSONAL_SKILLS-ponytail replica-recon replica-architect replica-design replica-build replica-backend replica-test replica-diff replica-entrepreneur replica-brand replica-launch replica-deploy}"
+EXCLUDE_SKILLS="$EXCLUDE_SKILLS $PERSONAL_SKILLS"
+
 # The skill dirs this publish owns (canon = agent-knowledge). Everything else
 # in am-skills/skills/ is team territory and is never touched.
 MY_SKILL_DIRS=()

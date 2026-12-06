@@ -54,6 +54,8 @@ Grouped by track: **Discovery** (what to build), **Delivery** (how to build — 
 
 Delivery-скиллы вне этого репо: `tdd`, `debugging`, `code-review` — плагин superpowers / `~/.claude/skills`; `debugging` — локальный каталог `~/.claude/skills/debugging`. Удалены как generic-оверхед 2026-07-21: `spec-writing`, `competitive-analysis`, `deploy-checklist`, `incident-response` (история: `README.md`, Rollout).
 
+Сторонний набор Replica (MIT, каталоги `skills/replica-*/`, файлы байт в байт с апстримом, происхождение — в `USAGE.md`) — конвейер клона чужого приложения, по порядку `recon → architect → design → build → backend → test → diff → entrepreneur → brand → launch → deploy`. Вызывается только вручную, по команде `/replica-<шаг>`: вход — `/replica-recon`, каждый следующий скилл читает файлы предыдущего в `replica/` проекта. По триггерам не подгружать: описания у скиллов широкие («how does X work», «pricing», «deploy it»), но все они — про клон. Для задач Astra брать `am-*`.
+
 ### Knowledge-Meta — harness knowledge layer
 
 | Task involves... | Read |

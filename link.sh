@@ -15,6 +15,10 @@ LINKS_CLAUDE="$HOME/.claude/skills"
 LINK_AGENTS="$HOME/.claude/agents"
 TARGET_SKILLS="$REPO_DIR/skills"
 TARGET_AGENTS="$REPO_DIR/agents"
+# Roles of the Astra wave team (Astra/.claude/agents/). Linked user-wide too, so
+# worker sessions in git-worktrees of sibling repos see the real agent types
+# instead of spawning general-purpose with "read the role file" in the brief.
+ASTRA_AGENTS="${ASTRA_AGENTS:-$HOME/Documents/Code_projects/Astra/.claude/agents}"
 TARGET_STANDARDS="$REPO_DIR/standards"
 GATE="$REPO_DIR/hooks/infostyle_critic_gate.py"
 HOOK_INSTALLER="$REPO_DIR/scripts/install_global_hook.py"
@@ -45,20 +49,26 @@ unlink_all() {
     fi
   done
   # Remove agent-definition symlinks
-  if [ -d "$TARGET_AGENTS" ]; then
-    for f in "$TARGET_AGENTS"/*.md; do
-      [ -e "$f" ] || continue
-      name=$(basename "$f")
-      link="$LINK_AGENTS/$name"
-      if [ -L "$link" ]; then
-        rm "$link"
-        echo "  removed: $link"
-      fi
-    done
-  fi
+  remove_agent_links "$TARGET_AGENTS"
+  remove_agent_links "$ASTRA_AGENTS"
   # Remove the global Stop hook
   sync_hook --remove
   echo "Done."
+}
+
+# remove_agent_dir <dir> — drop ~/.claude/agents/<name> symlinks pointing into <dir>
+remove_agent_links() {
+  local dir="$1"
+  [ -d "$dir" ] || return 0
+  for f in "$dir"/*.md; do
+    [ -e "$f" ] || continue
+    name=$(basename "$f")
+    link="$LINK_AGENTS/$name"
+    if [ -L "$link" ] && [ "$(readlink "$link")" = "$f" ]; then
+      rm "$link"
+      echo "  removed: $link"
+    fi
+  done
 }
 
 # Ensure each skill that references _shared/ carries a relative _shared symlink,
@@ -79,6 +89,25 @@ ensure_shared_links() {
     fi
     ln -s ../_shared "$link"
     echo "  _shared link: $name"
+  done
+}
+
+# link_agent_dir <dir> <label> — symlink each <dir>/*.md into ~/.claude/agents/.
+# An existing real file is never clobbered.
+link_agent_dir() {
+  local dir="$1" label="$2"
+  for f in "$dir"/*.md; do
+    [ -e "$f" ] || continue
+    name=$(basename "$f")
+    link="$LINK_AGENTS/$name"
+    if [ -L "$link" ]; then
+      rm "$link"
+    elif [ -e "$link" ]; then
+      echo "  WARNING: $link exists and is not a symlink — skipping. Remove it manually."
+      continue
+    fi
+    ln -s "$f" "$link"
+    echo "  linked $label: $name"
   done
 }
 
@@ -108,19 +137,13 @@ link_all() {
   # Link agent definitions (agents/*.md -> ~/.claude/agents/)
   if [ -d "$TARGET_AGENTS" ]; then
     mkdir -p "$LINK_AGENTS"
-    for f in "$TARGET_AGENTS"/*.md; do
-      [ -e "$f" ] || continue
-      name=$(basename "$f")
-      link="$LINK_AGENTS/$name"
-      if [ -L "$link" ]; then
-        rm "$link"
-      elif [ -e "$link" ]; then
-        echo "  WARNING: $link exists and is not a symlink — skipping. Remove it manually."
-        continue
-      fi
-      ln -s "$f" "$link"
-      echo "  linked agent: $name"
-    done
+    link_agent_dir "$TARGET_AGENTS" "agent"
+  fi
+  if [ -d "$ASTRA_AGENTS" ]; then
+    mkdir -p "$LINK_AGENTS"
+    link_agent_dir "$ASTRA_AGENTS" "Astra role"
+  else
+    echo "  (Astra meta-repo not found at $ASTRA_AGENTS — wave roles not linked)"
   fi
 
   # Merge the infostyle-critic Stop hook into ~/.claude/settings.json (global)

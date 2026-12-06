@@ -50,6 +50,7 @@ Grouped by track: **Discovery** (what to build), **Delivery** (how to build — 
 | excalidraw deck, колода, слайды excalidraw, презентация excalidraw, переложи доклад в деку, вылезание текста | `skills/excalidraw-deck/SKILL.md` |
 | update artifacts, refresh profiles, C2 audit/fix, sync repos and docs, обнови артефакты, am-update | `skills/am-update/SKILL.md` |
 | вид работ, разметка тикетов, CAPEX OPEX, Tempo, mark work type, классификация задач по видам работ | `skills/vid-rabot/SKILL.md` |
+| coding task, write or fix code, refactor, over-engineering, bloat, наименьшая правка, ponytail, yagni | `skills/ponytail/SKILL.md` |
 
 Delivery-скиллы вне этого репо: `tdd`, `debugging`, `code-review` — плагин superpowers / `~/.claude/skills`; `debugging` — локальный каталог `~/.claude/skills/debugging`. Удалены как generic-оверхед 2026-07-21: `spec-writing`, `competitive-analysis`, `deploy-checklist`, `incident-response` (история: `README.md`, Rollout).
 

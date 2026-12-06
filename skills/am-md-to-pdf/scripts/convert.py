@@ -69,6 +69,9 @@ blockquote{background:rgba(0,156,254,.07);border:1px solid rgba(0,156,254,.32);b
 .callout{background:rgba(67,240,168,.07);border:1px solid rgba(67,240,168,.3);border-left:4px solid var(--green);border-radius:8px;padding:10px 15px;margin:10px 0;font-size:12.8px;color:#dff7ec;break-inside:avoid}
 hr{border:none;border-top:1px solid var(--border);margin:14px 0}
 table{width:100%;border-collapse:collapse;margin:12px 0;font-size:11px;break-inside:avoid}
+table.big{break-inside:auto}
+table tr{break-inside:avoid}
+table thead{display:table-header-group}
 th{background:var(--panel);color:var(--accent);font-weight:700;text-transform:uppercase;font-size:9px;letter-spacing:.4px;text-align:left;padding:7px 8px;border:1px solid var(--border)}
 td{padding:7px 8px;border:1px solid var(--border);color:var(--body);vertical-align:top;line-height:1.35}
 td strong{color:var(--text)}
@@ -128,7 +131,8 @@ def convert(blk):
             while i < n and blk[i].strip().startswith('|'): rows.append(blk[i].strip()); i += 1
             cells = lambda r: [c.strip() for c in r.strip('|').split('|')]
             hdr = cells(rows[0]); data = [cells(r) for r in rows[2:]] if len(rows) > 2 else []
-            t = ['<table>', '<tr>' + ''.join('<th>%s</th>' % inline(c) for c in hdr) + '</tr>']
+            big = ' class="big"' if len(data) > 8 else ''
+            t = ['<table%s>' % big, '<thead><tr>' + ''.join('<th>%s</th>' % inline(c) for c in hdr) + '</tr></thead>']
             for r in data: t.append('<tr>' + ''.join('<td>%s</td>' % inline(c) for c in r) + '</tr>')
             t.append('</table>'); out.append('\n'.join(t)); continue
         # card: **label:** followed by a list (two consecutive → side-by-side cols)

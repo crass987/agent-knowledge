@@ -493,3 +493,84 @@ ts: 2026-11-24
 scope: harness
 ---
 Vector OTLP research run 23.11: the subagent reported «GitHub API исчерпал лимит (60/ч без токена, gh-токен невалиден)» mid-run and burned an hour on HTML scraping; the main session hit the same 401 and repeated the mistake. The owner corrected it («у нас есть токен на gh»); `gh auth status` showed both facts at once (GITHUB_TOKEN invalid + keyring login valid). The fix was already in memory ([[ref-knowledge-base]], line about `unset GITHUB_TOKEN`) but hidden under an unrelated index hook — not found because the brief for the agent was written without grepping memory for the tool name. `mcp__web_reader__webReader` intermittently returned 500 «Network error» on github.com pages — `curl` + a short `python3 -I` extraction worked; plain `grep -oE '.{0,160}(a|b).{0,200}'` over a 280 KB page fails in ugrep with «exceeds complexity limits».
+---
+type: pitfall
+key: youtube-transcript-api-fallback-for-ytdlp-blocks
+insight: когда yt-dlp не может скачать субтитры (HTTP 429) или аудио (403) с YouTube и `--extractor-args "youtube:player_client=web_safari"` отдаёт только storyboards, транскрипт всё ещё берётся python-пакетом youtube-transcript-api (`pip3 install --user youtube-transcript-api`; api.fetch(VIDEO_ID, languages=["en"]) → сегменты .start/.text) — независимый путь мимо блокировки CDN
+confidence: 9
+source: observed
+files: []
+ts: 2026-11-25
+scope: skill:video-knowledge-extraction
+---
+Прогон 25.11 (видео Lydia Hallie AI Engineer): yt-dlp 2026.3.17 упёрся в 429 на субтитрах и 403 на аудио (нет impersonate-цели; curl-cffi, поставленный в venv yt-dlp, им не подхватился без перезапуска), you-tldr отдал 500. `youtube-transcript-api` из user-site отработал с первого раза: 528 чистых сегментов без rolling-captions-мусора (таймкоды сегментов сразу доступны — srt-clean.py и srt-anchor-timestamps не нужны). Порядок fallback для YouTube становится: yt-dlp subs → youtube-transcript-api → аудио+parakeet.
+---
+type: pitfall
+key: hf-blog-figures-interactive-html
+insight: картинки в блоге Hugging Face могут быть не PNG, а интерактивными plotly-страницами на <project>.static.hf.space (src="data.js") — webReader отдаёт только og:image; все фигуры искать grep'ом сырого HTML по src
+confidence: 9
+source: observed
+files: []
+ts: 2026-11-27
+scope: skill:book-knowledge-extraction
+---
+Прогон 27.11 (HF blog/training-swarms): webReader вернул 2 PNG (buckets-ассеты) + og:image, но «Figure 3/4» из текста остались без URL — они оказались src="https://<name>.static.hf.space/*.html" (plotly, данные в data.js, window.SWARM_DATA). Рабочий порядок: curl -sL страницы → grep -oE '(src|href)="[^"]*(buckets|static.hf.space)[^"]*"' → скачать всё и анализировать; числа из data.js сверяются с таблицами текста. Vision-анализ скачанных PNG — zai analyze_image по локальному пути.
+---
+type: pitfall
+key: astra-clone-fetch-refspec-maps-target-branch-only
+insight: в клонах репо meta-repo Astra remote.origin.fetch мапит только целевую ветку из repos.yml (monitoring-astra-icl — только dev) — фиче-ветку для ребейза тянуть явно: git fetch origin +refs/heads/<b>:refs/remotes/origin/<b>; state-меняющие шаги (checkout -B, rebase) не прятать за пайпом — tail глотает fatal, и rebase отрабатывает на чужой ветке
+confidence: 9
+source: observed
+files: []
+ts: 2026-11-30
+scope: project:astra-meta-repo
+---
+Прогон 30.11 (ребейз MON-5911, три репо): в monitoring-astra-icl `git fetch origin dev mon-5911` положил mon-5911 только в FETCH_HEAD — origin/mon-5911 не создался (refspec `+refs/heads/dev:refs/remotes/origin/dev`). Дальше цепочка `git checkout -B mon-5911 origin/mon-5911 2>&1 | tail -1 && git rebase origin/dev` — checkout упал с fatal, но exit-код съел tail, и rebase прошёл по текущему dev. Повезло: локальный dev не имел своих коммитов (reflog без pick-шагов, чистый fast-forward-эквивалент). Правило: `&&`-цепочки с checkout/rebase — без пайпов на state-шагах; reflog `rebase (pick)` показывает, были ли replay-коммиты.
+---
+type: pitfall
+key: db-migration-service-rebase-migration-number-collision
+insight: ребейз ветки db-migration-service может пройти без текстового конфликта и всё равно сломаться: dev добавил миграции с теми же номерами, но другими именами файлов (два разных 000170) — git молча положит оба; после ребейза проверять ls migrations/postgres | grep '\.up\.sql$' | sed 's/_.*//' | uniq -d
+confidence: 9
+source: observed
+files: []
+ts: 2026-11-30
+scope: repo:db-migration-service
+---
+Прогон 30.11 (MON-5911 !164): наша ветка несла 000170_exporters_info_add_category + 000171_exporters_info_soft_delete_ebpf; MON-5908 в dev тем временем занял 000170 (remove_entities_team_id) и 000171 (create_agent_teams). Rebase «Successfully rebased» без единого конфликта. Лечится перенумерацией наших миграций на свободные номера (git mv + amend; после rebase dev-состояние — следующая свободная = max+1) и апдейтом заголовка/описания MR. Наивная проверка дубликатов по номеру без фильтра up/down даёт ложные срабатывания на каждую пару.
+---
+type: pitfall
+key: macos-python-urllib-internal-gitlab-ssl
+insight: системный python3 (framework, без certifi) на macOS падает CERTIFICATE_VERIFY_FAILED на внутреннем GitLab Astra — API-вызовы (комменты, close MR) делать curl'ом, он использует системное доверенное хранилище; git push/pull тоже работают (токен из keychain)
+confidence: 8
+source: observed
+files: []
+ts: 2026-11-30
+scope: harness
+---
+Прогон 30.11 (закрытие MR !1051): urllib.request.urlopen с PRIVATE-TOKEN упал на ssl handshake «unable to get local issuer certificate»; тот же запрос curl'ом (--header PRIVATE-TOKEN) прошёл с первого раза. Токен доставать через `printf "protocol=https\nhost=gitlab.astra-monitoring.astralinux.ru\n" | git credential fill` — keychain отдаёт write-capable glpat («mac book», api+write_repository, до 2027-04), не протекая в команду/вывод.
+---
+type: pitfall
+key: workflow-empty-array-passes-schema
+insight: Агент Workflow может вернуть пустой, но валидный массив после всей работы — результат валидировать по числу элементов, а не Array.isArray, и перезапускать по одному агенту на элемент, дописывая новые вызовы хвостом (позиционный кэш).
+confidence: 9
+source: observed
+files: ["~/.claude/projects/-Users-CraSS-Documents-Code-projects-Astra/1288f11f-a82f-4567-8930-e7db45f07328/workflows/scripts/google-agent-repos-research-wf_03aa68f3-ad6.js"]
+ts: 2026-12-03
+scope: harness
+---
+Ресерч «18 репозиториев Google» 2026-12-03: агент группы из двух репозиториев прочитал оба клона (218 записей транскрипта), написал «Собираю результат» и вызвал StructuredOutput с пустым массивом repos и осмысленным group_notes. Схема требовала массив, пустой массив её удовлетворил, проверка Array.isArray пропустила — карточки потерялись, этап проверки их не увидел. Добор сработал так: resume с тем же runId, новые agent()-вызовы дописаны после старых (13 агентов вернулись из кэша, 4 отработали заново), по одному агенту на репозиторий с явным требованием «ровно один объект в массиве» — оба вернулись. Правила: в групповом агенте требовать N объектов явно, проверять длину массива против ожидаемой, при доборе не трогать ранние вызовы.
+
+См. также: [[workflow-verdicts-match-by-index]], [[workflow-bulk-data-via-tmp-files]].
+---
+type: pitfall
+key: jira-mcp-expand-comments-oversize
+insight: mcp__jira__search_issues с expand=["comments"] отдаёт гигантский результат даже по 7 ключам (~207K символов — аватары и служебные поля авторов), и он уходит в файл, а не в контекст. Рецепт: первый вызов с коротким fields и без expand (статус, связи), второй — fields=[summary, description] + expand=[comments], затем сжать файл скриптом json → текст (ключ, статус, описание, комментарии «дата автор: текст») через `python3 -I script.py <файл>`.
+confidence: 9
+source: observed
+files: []
+ts: 2026-12-03
+scope: harness
+---
+Разбор SIRIUS-тикетов ОСК 03.12.2026: 7 тикетов → 206 910 символов и 3 526 строк, после сжатия 41 399 символов и 815 строк — читается двумя вызовами Read. Скрипт сжатия держать вне папки с данными и запускать с `-I`. В тот же прогон снова наступил на `--include=*.go` без кавычек в zsh — см. [[zsh-glob-unquoted-url]].
+
+См. также: [[jira-mcp-broad-text-jql-oversize]].

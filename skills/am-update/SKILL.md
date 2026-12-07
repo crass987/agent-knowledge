@@ -48,7 +48,7 @@ The full run does not fit one context window. The main session only runs scripts
 
 Read each prompt file at the point it is needed — do not read all upfront.
 
-**Stage 0 — prep.** `DRY=0 ~/Documents/Code_projects/agent-knowledge/scripts/estate-sweep.sh` (weekly cleanup: deletes stale wave work files, 30-day TTL) then `./sync-repos.sh --force` then `./meta/scripts/collect-repo-facts.sh` → `meta/reports/facts-YYYY-MM-DD.md` (includes Profile Connections + per-repo drift status).
+**Stage 0 — prep.** `DRY=0 ASTRA="$PWD" bash "$(cd ~/.claude/skills/am-update/.. && pwd)/scripts/estate-sweep.sh"` (weekly cleanup: deletes stale wave work files, 30-day TTL) then `./sync-repos.sh --force` then `./meta/scripts/collect-repo-facts.sh` → `meta/reports/facts-YYYY-MM-DD.md` (includes Profile Connections + per-repo drift status).
 *Status:* `Stage 0 — prep: facts at meta/reports/facts-<date>.md`.
 
 **Stage 1 — refresh profiles.** Follow `skills/am-update/prompts/refresh-agents.md` from Step 2 onward. Drift-aware: skip repos with `"none"` drift after a quick check; full review for `"N commits since..."` — **one light subagent per group of drifted repos** (≤5 in parallel), each gets the facts rows and profile paths of its group and returns `repo → changed lines | [REVIEW] items`. Apply the returned edits in the main session. Commit.

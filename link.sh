@@ -3,8 +3,9 @@
 # Usage: ./link.sh [--unlink]
 #
 # Deploys: skills/* -> ~/.claude/skills/, agents/* -> ~/.claude/agents/, and
-# merges the infostyle-critic Stop hook into ~/.claude/settings.json (idempotent,
-# preserves all existing keys). One command => skill + agent + hook everywhere.
+# merges the harness hooks into ~/.claude/settings.json (idempotent, preserves all
+# existing keys): infostyle-critic Stop gate + ponytail SubagentStart primer.
+# One command => skill + agent + hook everywhere.
 
 set -e
 
@@ -24,18 +25,29 @@ GATE="$REPO_DIR/hooks/infostyle_critic_gate.py"
 HOOK_INSTALLER="$REPO_DIR/scripts/install_global_hook.py"
 # Command the harness will run at Stop. python3 (PATH) keeps it portable across machines.
 GATE_CMD="python3 \"$GATE\""
+# SubagentStart: режим ponytail разработчикам (hooks/ponytail_primer.py)
+PRIMER="$REPO_DIR/hooks/ponytail_primer.py"
+PRIMER_CMD="python3 \"$PRIMER\""
+PRIMER_MATCHER='go-developer|console-developer'
 
-# install/remove the global Stop hook (merge into ~/.claude/settings.json)
+# install/remove one global hook (merge into ~/.claude/settings.json)
+# sync_hook <script> <command> <installer args...>
 sync_hook() {
-  if [ ! -f "$GATE" ] || [ ! -f "$HOOK_INSTALLER" ]; then
-    echo "  (gate or installer missing — hook sync skipped)"
+  local script="$1" cmd="$2"; shift 2
+  if [ ! -f "$script" ] || [ ! -f "$HOOK_INSTALLER" ]; then
+    echo "  ($(basename "$script") or installer missing — hook sync skipped)"
     return 0
   fi
   if ! command -v python3 >/dev/null 2>&1; then
-    echo "  WARN: python3 not on PATH — Stop hook not synced (skill+agent still linked)."
+    echo "  WARN: python3 not on PATH — $(basename "$script") hook not synced (skill+agent still linked)."
     return 0
   fi
-  python3 "$HOOK_INSTALLER" "$GATE_CMD" "$@"
+  python3 "$HOOK_INSTALLER" "$cmd" "$@"
+}
+
+sync_hooks() {
+  sync_hook "$GATE" "$GATE_CMD" "$@"
+  sync_hook "$PRIMER" "$PRIMER_CMD" --event SubagentStart --matcher "$PRIMER_MATCHER" "$@"
 }
 
 unlink_all() {
@@ -51,8 +63,8 @@ unlink_all() {
   # Remove agent-definition symlinks
   remove_agent_links "$TARGET_AGENTS"
   remove_agent_links "$ASTRA_AGENTS"
-  # Remove the global Stop hook
-  sync_hook --remove
+  # Remove the global hooks
+  sync_hooks --remove
   echo "Done."
 }
 
@@ -146,8 +158,8 @@ link_all() {
     echo "  (Astra meta-repo not found at $ASTRA_AGENTS — wave roles not linked)"
   fi
 
-  # Merge the infostyle-critic Stop hook into ~/.claude/settings.json (global)
-  sync_hook
+  # Merge the harness hooks into ~/.claude/settings.json (global)
+  sync_hooks
 
   # Link standards as a whole directory
   link_standards="$LINKS_CLAUDE/standards"
@@ -160,7 +172,7 @@ link_all() {
   echo ""
   echo "Done. Skills -> ~/.claude/skills/"
   echo "       Agents -> ~/.claude/agents/"
-  echo "       Stop hook -> ~/.claude/settings.json"
+  echo "       Hooks (Stop gate, SubagentStart ponytail) -> ~/.claude/settings.json"
   echo "To connect a specific project, add to its .gitignore:"
   echo "  .claude/skills"
   echo "  .claude/agents"

@@ -5,7 +5,8 @@
 # Deploys: skills/* -> ~/.claude/skills/, agents/* -> ~/.claude/agents/, and
 # merges the harness hooks into ~/.claude/settings.json (idempotent, preserves all
 # existing keys): infostyle-critic Stop gate, ponytail SubagentStart primer and,
-# when the Astra meta-repo is present, the Jira ticket-template PreToolUse guard.
+# when the Astra meta-repo is present, the Jira ticket-template PreToolUse guard and
+# the doc-lint PostToolUse adviser.
 # One command => skill + agent + hook everywhere.
 
 set -e
@@ -37,6 +38,10 @@ PRIMER_MATCHER='go-developer|console-developer'
 JIRA_GUARD="$ASTRA_META/meta/scripts/jira_ticket_guard.py"
 JIRA_GUARD_CMD="python3 \"$JIRA_GUARD\""
 JIRA_MATCHER='mcp__jira__create_issue|mcp__jira__jira_extras|mcp__jira__add_comment'
+# PostToolUse: Markdown documents of the Astra meta-repo are linted on write
+# (meta/scripts/punct-lint.py: no ";" in prose, «ёлочки», «…»). Adviser, not a blocker.
+DOC_LINT="$ASTRA_META/meta/scripts/doc_lint_guard.py"
+DOC_LINT_CMD="python3 \"$DOC_LINT\""
 
 # install/remove one global hook (merge into ~/.claude/settings.json)
 # sync_hook <script> <command> <installer args...>
@@ -57,6 +62,7 @@ sync_hooks() {
   sync_hook "$GATE" "$GATE_CMD" "$@"
   sync_hook "$PRIMER" "$PRIMER_CMD" --event SubagentStart --matcher "$PRIMER_MATCHER" "$@"
   sync_hook "$JIRA_GUARD" "$JIRA_GUARD_CMD" --event PreToolUse --matcher "$JIRA_MATCHER" "$@"
+  sync_hook "$DOC_LINT" "$DOC_LINT_CMD" --event PostToolUse --matcher 'Edit|Write|MultiEdit' "$@"
 }
 
 unlink_all() {
@@ -181,7 +187,7 @@ link_all() {
   echo ""
   echo "Done. Skills -> ~/.claude/skills/"
   echo "       Agents -> ~/.claude/agents/"
-  echo "       Hooks (Stop gate, SubagentStart ponytail, PreToolUse Jira guard) -> ~/.claude/settings.json"
+  echo "       Hooks (Stop gate, ponytail primer, Jira ticket guard, doc lint) -> ~/.claude/settings.json"
   echo "To connect a specific project, add to its .gitignore:"
   echo "  .claude/skills"
   echo "  .claude/agents"

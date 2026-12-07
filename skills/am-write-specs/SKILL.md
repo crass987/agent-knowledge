@@ -57,6 +57,15 @@ Read relevant architecture docs:
 - `analytics-hub/docs/architecture/ADR-*.md` — existing decisions
 - `meta/repos/<service>.md` — service capabilities and limits
 
+### 3b. If the output lands in the knowledge graph
+
+Documents in `analytics-hub` follow its own conventions and are outside the graph. If the
+document (or its PM-side draft) is written under `PM/` or `meta/` of the Astra meta-repo, it is
+a knowledge-graph page (`meta/knowledge-graph.md`, syntax — skill `/obsidian-markdown`):
+frontmatter (`type`, `title`, `status`, `created`, `updated`, `sources`) and a `## Связи`
+section with at least one outgoing link written as a path from the meta-repo root, e.g.
+`[[PM/initiatives/dci/HANDOFF]]`. Check before reporting: `python3 meta/scripts/graph_lint.py <file>`.
+
 ### 4. Write the document
 
 Structure for a **requirement** (REQ):

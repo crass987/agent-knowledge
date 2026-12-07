@@ -4,7 +4,8 @@
 #
 # Deploys: skills/* -> ~/.claude/skills/, agents/* -> ~/.claude/agents/, and
 # merges the harness hooks into ~/.claude/settings.json (idempotent, preserves all
-# existing keys): infostyle-critic Stop gate + ponytail SubagentStart primer.
+# existing keys): infostyle-critic Stop gate, ponytail SubagentStart primer and,
+# when the Astra meta-repo is present, the Jira ticket-template PreToolUse guard.
 # One command => skill + agent + hook everywhere.
 
 set -e
@@ -20,6 +21,8 @@ TARGET_AGENTS="$REPO_DIR/agents"
 # worker sessions in git-worktrees of sibling repos see the real agent types
 # instead of spawning general-purpose with "read the role file" in the brief.
 ASTRA_AGENTS="${ASTRA_AGENTS:-$HOME/Documents/Code_projects/Astra/.claude/agents}"
+# Astra meta-repo root (two levels up from .claude/agents) — home of the wave canon.
+ASTRA_META="${ASTRA_META:-$(cd "$(dirname "$(dirname "$ASTRA_AGENTS")")" 2>/dev/null && pwd)}"
 TARGET_STANDARDS="$REPO_DIR/standards"
 GATE="$REPO_DIR/hooks/infostyle_critic_gate.py"
 HOOK_INSTALLER="$REPO_DIR/scripts/install_global_hook.py"
@@ -29,6 +32,11 @@ GATE_CMD="python3 \"$GATE\""
 PRIMER="$REPO_DIR/hooks/ponytail_primer.py"
 PRIMER_CMD="python3 \"$PRIMER\""
 PRIMER_MATCHER='go-developer|console-developer'
+# PreToolUse: Jira tickets of Astra Monitoring follow meta/ticket-template.md
+# (one-pager for humans); a done-comment carries «Как проверить».
+JIRA_GUARD="$ASTRA_META/meta/scripts/jira_ticket_guard.py"
+JIRA_GUARD_CMD="python3 \"$JIRA_GUARD\""
+JIRA_MATCHER='mcp__jira__create_issue|mcp__jira__jira_extras|mcp__jira__add_comment'
 
 # install/remove one global hook (merge into ~/.claude/settings.json)
 # sync_hook <script> <command> <installer args...>
@@ -48,6 +56,7 @@ sync_hook() {
 sync_hooks() {
   sync_hook "$GATE" "$GATE_CMD" "$@"
   sync_hook "$PRIMER" "$PRIMER_CMD" --event SubagentStart --matcher "$PRIMER_MATCHER" "$@"
+  sync_hook "$JIRA_GUARD" "$JIRA_GUARD_CMD" --event PreToolUse --matcher "$JIRA_MATCHER" "$@"
 }
 
 unlink_all() {
@@ -172,7 +181,7 @@ link_all() {
   echo ""
   echo "Done. Skills -> ~/.claude/skills/"
   echo "       Agents -> ~/.claude/agents/"
-  echo "       Hooks (Stop gate, SubagentStart ponytail) -> ~/.claude/settings.json"
+  echo "       Hooks (Stop gate, SubagentStart ponytail, PreToolUse Jira guard) -> ~/.claude/settings.json"
   echo "To connect a specific project, add to its .gitignore:"
   echo "  .claude/skills"
   echo "  .claude/agents"

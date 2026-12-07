@@ -101,6 +101,20 @@ finding is reported as `{file · signal · evidence · proposed action}`.
    + mtime (tiebreaker only) [mechanical]; redundancy with canonical + necessity of a distinct
    concern [judgment]. Propose one of: **KEEP / TRIM / MERGE-into-\<X\> / ARCHIVE / SPLIT**.
 
+## Delegation — what runs where
+
+Inside `am-update` the skill is one stage of the weekly cleanup; standalone the split is the same. Brief rules: `_shared/delegation-brief.md`.
+
+| Work | Runs in | Unit of work | Parallel | Model |
+|---|---|---|---|---|
+| signals 1–3 (STALE-REF, MISSING-OWNER, TABLE-DIVERGENCE) | main session | commands | — | — |
+| signal 7, untracked clutter in `meta/` | main session | `git status --porcelain meta/` | — | — |
+| signals 4–6, 8 | **subagent**, read-only | one batch of 3–5 docs | ≤4 | default |
+| reference count per doc (input to signal 8) | main session | the `grep -rl` command | — | — |
+| report, `prune` call, decisions | main session | — | — | — |
+
+Each subagent gets its docs, the canonical `AGENTS.md` section as the yardstick, the reference counts, and the list of signals. It returns `{file · signal · evidence · proposed action}` rows and nothing else. The main session writes the report and does not re-read the audited docs.
+
 ## Output
 
 Each finding: `{file · signal · evidence · proposed action}`.

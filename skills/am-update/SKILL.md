@@ -1,6 +1,6 @@
 ---
 name: am-update
-description: Use in the Astra Monitoring meta-repo to run the full artifact refresh after repos change — "am-update", "update artifacts", "обнови артефакты", "refresh profiles and C2". Orchestrates sync → facts → refresh profiles → c2-audit → c2-fix (auto-fix C2 drift) → capability-registry audit/fix → review-queue reconcile → summary. Supersedes the manual meta/prompts/update-all.md flow. Astra-specific.
+description: Use in the Astra Monitoring meta-repo to run the full artifact refresh after repos change — "am-update", "update artifacts", "обнови артефакты", "refresh profiles and C2". Orchestrates sync → facts → refresh profiles → c2-audit → c2-fix (auto-fix C2 drift) → capability-registry audit/fix → review-queue reconcile → docs audit with prune → summary. Supersedes the manual meta/prompts/update-all.md flow. Astra-specific.
 ---
 
 # am-update — Artifact Update Loop
@@ -11,10 +11,32 @@ Single typed entry point for the periodic full refresh of Astra Monitoring artif
 
 Replaces hand-following `meta/archive/prompts-legacy/update-all.md`. The engine is unchanged — this skill only packages it into predictable stages and closes two gaps the old flow left open: C2 drift was report-only (now auto-fixed for code-wins), and the human-review tail never closed (now tracked in a persistent review queue).
 
+It is also the **weekly cleanup** (owner's decision 2026-12-07): Stage 0 removes stale work files, Stage 6 runs the docs audit, which calls `prune`. `traverse` keeps its own cadence line (14 days) and is not part of this run.
+
 ## When to Use
 
 - After repos changed and profiles / C2 may be stale — run `/am-update`.
-- Periodic refresh; trigger is manual (you decide cadence).
+- Weekly cleanup — the cadence line in `state/cadence.md` is this skill.
+
+## Delegation map — what runs where
+
+The full run does not fit one context window. The main session only runs scripts, writes briefs, collects status lines and commits. Every step that has to read a lot goes to a subagent, in parallel. Brief rules: `skills/_shared/delegation-brief.md`.
+
+| Stage | Runs in | Unit of work | Parallel | Model |
+|---|---|---|---|---|
+| 0 prep, estate-sweep | main session | scripts | — | — |
+| 1 refresh profiles | **subagent** | one group of drifted repos | ≤5 | light |
+| 2 C2 audit | **subagent** | one service | ≤5 | default |
+| 3 C2 fix | **subagent**, maker ≠ checker | one drift (maker), one edit (checker) | ≤5 | default |
+| 4 registry: detect drift, graduations | **subagent**, read-only | one pass | 1 | default |
+| 4 registry: fixes | **subagent**, maker ≠ checker | one code-wins fix | ≤3 | default |
+| 4 registry: views, Confluence | main session | scripts, MCP | — | — |
+| 5 review-queue reconcile | main session | grep by status | — | — |
+| 6 docs audit: signals 1–3, report, `prune` | main session | commands | — | — |
+| 6 docs audit: signals 4–8 | **subagent**, read-only | one batch of docs | ≤4 | light |
+| 7 summary, commit | main session | — | — | — |
+
+**Model.** *Light* = `model: "haiku"` in the Agent call: mechanical comparison work with a clear answer format (does the profile still match the facts, do listed files exist, duplicated fact or not). *Default* = no `model` argument: architecture drift, fixes, anything where a wrong answer costs a revert. The maker and the checker never share one context.
 
 ## When NOT to Use
 
@@ -26,10 +48,10 @@ Replaces hand-following `meta/archive/prompts-legacy/update-all.md`. The engine 
 
 Read each prompt file at the point it is needed — do not read all upfront.
 
-**Stage 0 — prep.** `./sync-repos.sh --force` then `./meta/scripts/collect-repo-facts.sh` → `meta/reports/facts-YYYY-MM-DD.md` (includes Profile Connections + per-repo drift status).
+**Stage 0 — prep.** `DRY=0 ~/Documents/Code_projects/agent-knowledge/scripts/estate-sweep.sh` (weekly cleanup: deletes stale wave work files, 30-day TTL) then `./sync-repos.sh --force` then `./meta/scripts/collect-repo-facts.sh` → `meta/reports/facts-YYYY-MM-DD.md` (includes Profile Connections + per-repo drift status).
 *Status:* `Stage 0 — prep: facts at meta/reports/facts-<date>.md`.
 
-**Stage 1 — refresh profiles.** Follow `skills/am-update/prompts/refresh-agents.md` from Step 2 onward. Drift-aware: skip repos with `"none"` drift after a quick check; full review for `"N commits since..."`. Update `meta/repos/*.md`. Commit.
+**Stage 1 — refresh profiles.** Follow `skills/am-update/prompts/refresh-agents.md` from Step 2 onward. Drift-aware: skip repos with `"none"` drift after a quick check; full review for `"N commits since..."` — **one light subagent per group of drifted repos** (≤5 in parallel), each gets the facts rows and profile paths of its group and returns `repo → changed lines | [REVIEW] items`. Apply the returned edits in the main session. Commit.
 *Status:* `Stage 1 — profiles refreshed: N updated, M unchanged`.
 
 **Stage 2 — C2 audit.** Follow `skills/am-update/prompts/c2-audit.md` in full, using fresh profiles as evidence. Per-service subagents (≤5 parallel, clean context). Produces `meta/reports/c2-drift-YYYY-MM-DD.md` (report-only).
@@ -44,7 +66,10 @@ Read each prompt file at the point it is needed — do not read all upfront.
 **Stage 5 — review-queue reconcile.** Read `meta/reports/review-queue.md` by grepping `- [open` (never wholesale). Collect new `[REVIEW]` items from Stage 1, plus judgment items from Stage 4. New → append `[open]`; items resolved this run → mark `[resolved]`/`[superseded]` with date; remaining `[open]` → re-surface in the summary.
 *Status:* `Stage 5 — review-queue: N open, M resolved this run`.
 
-**Stage 6 — summary.** Write `meta/reports/update-summary-YYYY-MM-DD.md` (existing format) + append **C2 Fix Results** (Stage 3), **Capability-registry** (Stage 4), and **Review queue (open)** (Stage 5). Commit profiles + C2 + registry + reports + queue.
+**Stage 6 — docs audit.** Invoke `am-docs-audit` in `check` mode (it calls `prune` in check mode at the end). Signals 1–3 are commands in the main session; signals 4–8 go to light read-only subagents, one per batch of docs, each returning `{file · signal · evidence · proposed action}` rows. Fold `[open]`-worthy items into the review queue.
+*Status:* `Stage 6 — docs-audit: N findings (by signal), prune: X stale, Y conflict`.
+
+**Stage 7 — summary.** Write `meta/reports/update-summary-YYYY-MM-DD.md` (existing format) + append **C2 Fix Results** (Stage 3), **Capability-registry** (Stage 4), and **Review queue (open)** (Stage 5). Commit profiles + C2 + registry + reports + queue.
 
 **(Optional)** Run `am-research-index` in `check` mode; fold `⚠️[REVIEW]` + unindexed items into the summary's Review queue. Skip if registry unchanged.
 

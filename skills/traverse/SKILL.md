@@ -12,6 +12,19 @@ value is the connections nobody wrote down: distant entries that collide, cluste
 that deserve a header, routers that drifted from the skills directory. You walk and
 propose; the owner disposes.
 
+## Delegation — what runs where
+
+Brief rules: `_shared/delegation-brief.md`.
+
+| Step of the pass | Runs in | Unit of work | Parallel | Model |
+|---|---|---|---|---|
+| 1 `store_check.py` | main session | command | — | — |
+| 2 read the stores | **subagent**, read-only | one store file, or the memory dir split by first letter into 2–3 slices | ≤5 | default |
+| 3 router↔directory diff | main session | `comm` on rows vs `ls skills/` | — | — |
+| 4 semantic sweep | **subagent**, read-only | one kind of finding (clusters, near-dups, doc-vs-practice, buried TODOs) across the key list | one per kind | default |
+
+Step 2 returns per file a compact index: `key · one line of what it says · links`. Step 4 subagents get only these indexes, never the full bodies: finding connections is work on an index, not on a thousand lines. Cross-store pairs and the report circuits are assembled in the main session. Nothing is written by a subagent — the pass writes nothing by contract.
+
 ## The pass (fixed order)
 
 1. `python3 scripts/store_check.py --memory <auto-memory-dir>` — the mechanical floor

@@ -49,9 +49,21 @@ Age is INFO there — never a trigger by itself; change is (same rule as `am-res
 | Near-duplicate | same fact stated twice in different words/keys |
 | Off-format | entry deviates from the store's README format |
 
+## Delegation — what runs where
+
+Brief rules: `_shared/delegation-brief.md`.
+
+| Work | Runs in | Unit of work | Parallel | Model |
+|---|---|---|---|---|
+| `store_check.py`, freshness lists | main session | command | — | — |
+| semantic read | **subagent**, read-only | one store file, or one slice of ~150 entries of a large one | ≤5 | default |
+| decisions, questions to the owner, edits | main session | — | — | — |
+
+The semantic read is the expensive part: the stores are over a thousand lines and every entry needs its neighbours in view to be called a contradiction. One subagent per file (or slice) returns `{key · signal: conflict/near-dup/orphan · other key · one-line evidence · proposed: supersede/enrich}`. Cross-file pairs are assembled in the main session from the returned keys: the subagents cannot see each other's files. Mechanical part with a fixed answer (does a referenced file exist) can go to a light model (`model: "haiku"`); a contradiction is judgment and stays on the default model.
+
 ## `check` mode
 
-Run the script, do the semantic read, print a report grouped ERROR/WARN/semantic.
+Run the script, do the semantic read through subagents, print a report grouped ERROR/WARN/semantic.
 In the WARN group, report freshness (`stale-after`) as its own sub-list with days
 overdue — that's the fix-next column.
 No files changed.

@@ -56,6 +56,12 @@ Delivery-скиллы вне этого репо: `tdd`, `debugging`, `code-revi
 
 Сторонний набор Replica (MIT, каталоги `skills/replica-*/`, файлы байт в байт с апстримом, происхождение — в `USAGE.md`) — конвейер клона чужого приложения, по порядку `recon → architect → design → build → backend → test → diff → entrepreneur → brand → launch → deploy`. Вызывается только вручную, по команде `/replica-<шаг>`: вход — `/replica-recon`, каждый следующий скилл читает файлы предыдущего в `replica/` проекта. По триггерам не подгружать: описания у скиллов широкие («how does X work», «pricing», «deploy it»), но все они — про клон. Для задач Astra брать `am-*`.
 
+Справочник синтаксиса заметок — `skills/obsidian-markdown/` (obsidianmd/obsidian-skills, MIT,
+файлы байт в байт с апстримом, происхождение — в `USAGE.md`). Нужен при создании страниц
+графа знаний `PM/` и `meta/` метарепо Astra: викилинки, шапка, вставки, выделенные блоки.
+Вызывается вручную (`/obsidian-markdown`), команде не публикуется. Порядок связей
+определяет не он, а протокол `Astra/meta/knowledge-graph.md`.
+
 ### Knowledge-Meta — harness knowledge layer
 
 | Task involves... | Read |

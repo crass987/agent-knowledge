@@ -79,6 +79,17 @@ finding is reported as `{file · signal · evidence · proposed action}`.
    listing block):
    compare the listed set to `find <dir> -maxdepth 1`. Flag listed-but-missing and present-but-unlisted.
 
+3b. **GRAPH** (added 2026-12-07, Astra only) — knowledge-graph hygiene of `PM/` and `meta/`
+   per `meta/knowledge-graph.md`. One command, read-only:
+   ```bash
+   python3 meta/scripts/graph_lint.py --all
+   ```
+   It reports `[FAIL]` per page (a path link whose file is gone, on any page; a page created
+   since 2026-12-07 without frontmatter or `## Связи`) and a debt count of old unmarked pages
+   by folder. Failures are fixed in place (repair the link, add header and links). The debt
+   count is **reported, never worked off inside the audit** — marking old pages is a separate
+   job planned by the owner. Exit 1 while any `[FAIL]` remains.
+
 ### Judgment (agent + human — propose, never auto-apply)
 
 4. **NON-CANONICAL-CONFIG** — an agent-specific file (`CLAUDE.md`) restates a canonical

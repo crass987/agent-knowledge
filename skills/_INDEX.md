@@ -13,7 +13,8 @@ Load the relevant SKILL.md when the task matches. Grouped by track: **Discovery*
 | pain mining, customer meeting, transcript analysis, боли из встречи, demo analysis | `am-pain-mining/SKILL.md` |
 | requirements, specs, аналитика, напиши требования, write specs | `am-write-specs/SKILL.md` |
 | release notes, релиз-нотс, релиз-заметки, changelog релиза, что нового в релизе | `am-release-notes/SKILL.md` |
-| add to docs, добавь в доку, обнови публичку, public docs, sphinx | `am-docs-add/SKILL.md` |
+| страница по фиче, интеграции, экспортёру, раздел в публичке, add to docs, добавь в доку, обнови публичку, public docs, sphinx | `am-docs-feature/SKILL.md` |
+| точечная правка публичных доков с полной сверкой терминов (личный инструмент владельца), docs-term-sweep | `am-docs-add/SKILL.md` |
 | ЕСПД, нормоконтроль, РД СМК, сертификационный комплект, проверь док по РД | `am-esp-check/SKILL.md` |
 | confluence, опубликуй в confluence, md → confluence, живые задачи на странице | `am-md-to-confluence/SKILL.md` |
 | md to pdf, convert markdown, красивый pdf, сделай pdf, dark theme pdf | `am-md-to-pdf/SKILL.md` |

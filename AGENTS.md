@@ -39,7 +39,8 @@ Grouped by track: **Discovery** (what to build), **Delivery** (how to build — 
 | grill plan, прожарь план, прожарь меня, стресс-тест плана | `skills/grill-plan/SKILL.md` |
 | book, knowledge, extraction, OCR, Pandoc | `skills/book-knowledge-extraction/SKILL.md` |
 | video, YouTube, transcript, whisper, lecture, podcast | `skills/video-knowledge-extraction/SKILL.md` |
-| add to docs, добавь в доку, обнови публичку, public docs, sphinx | `skills/am-docs-add/SKILL.md` |
+| страница по фиче, интеграции, экспортёру, раздел в публичке, add to docs, добавь в доку, обнови публичку, public docs, sphinx | `skills/am-docs-feature/SKILL.md` |
+| точечная правка публичных доков с полной сверкой терминов (личный инструмент владельца), docs-term-sweep | `skills/am-docs-add/SKILL.md` |
 | ЕСПД, нормоконтроль, РД СМК, сертификационный комплект, проверь док по РД | `skills/am-esp-check/SKILL.md` |
 | confluence, опубликуй в confluence, md → confluence, живые задачи на странице | `skills/am-md-to-confluence/SKILL.md` |
 

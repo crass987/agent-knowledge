@@ -6,7 +6,8 @@
 # merges the harness hooks into ~/.claude/settings.json (idempotent, preserves all
 # existing keys): infostyle-critic Stop gate, ponytail SubagentStart primer and,
 # when the Astra meta-repo is present, the Jira ticket-template PreToolUse guard and
-# the doc-lint PostToolUse adviser.
+# the doc-lint PostToolUse adviser, the punct-fix PreToolUse rewriter and the
+# punctuation primer at session/subagent start.
 # One command => skill + agent + hook everywhere.
 
 set -e
@@ -42,6 +43,14 @@ JIRA_MATCHER='mcp__jira__create_issue|mcp__jira__jira_extras|mcp__jira__add_comm
 # (meta/scripts/punct-lint.py: no ";" in prose, «ёлочки», «…»). Adviser, not a blocker.
 DOC_LINT="$ASTRA_META/meta/scripts/doc_lint_guard.py"
 DOC_LINT_CMD="python3 \"$DOC_LINT\""
+# PreToolUse: Russian quotes and ellipsis are fixed in the Edit/Write call itself
+# (Astra/meta/scripts/punct_fix.py), so the writer never sees those findings.
+PUNCT_FIX="$ASTRA_META/meta/scripts/punct_fix.py"
+PUNCT_FIX_CMD="python3 \"$PUNCT_FIX\""
+# SessionStart + SubagentStart: three punctuation rules before any writing
+# (hooks/punct_primer.py). The semicolon cannot be auto-fixed, so it is taught.
+PUNCT_PRIMER="$REPO_DIR/hooks/punct_primer.py"
+PUNCT_PRIMER_CMD="python3 \"$PUNCT_PRIMER\""
 
 # install/remove one global hook (merge into ~/.claude/settings.json)
 # sync_hook <script> <command> <installer args...>
@@ -63,6 +72,9 @@ sync_hooks() {
   sync_hook "$PRIMER" "$PRIMER_CMD" --event SubagentStart --matcher "$PRIMER_MATCHER" "$@"
   sync_hook "$JIRA_GUARD" "$JIRA_GUARD_CMD" --event PreToolUse --matcher "$JIRA_MATCHER" "$@"
   sync_hook "$DOC_LINT" "$DOC_LINT_CMD" --event PostToolUse --matcher 'Edit|Write|MultiEdit' "$@"
+  sync_hook "$PUNCT_FIX" "$PUNCT_FIX_CMD" --event PreToolUse --matcher 'Edit|Write|MultiEdit' "$@"
+  sync_hook "$PUNCT_PRIMER" "$PUNCT_PRIMER_CMD" --event SessionStart "$@"
+  sync_hook "$PUNCT_PRIMER" "$PUNCT_PRIMER_CMD" --event SubagentStart "$@"
 }
 
 unlink_all() {
@@ -187,7 +199,7 @@ link_all() {
   echo ""
   echo "Done. Skills -> ~/.claude/skills/"
   echo "       Agents -> ~/.claude/agents/"
-  echo "       Hooks (Stop gate, ponytail primer, Jira ticket guard, doc lint) -> ~/.claude/settings.json"
+  echo "       Hooks (Stop gate, ponytail primer, Jira ticket guard, doc lint, punct fix and primer) -> ~/.claude/settings.json"
   echo "To connect a specific project, add to its .gitignore:"
   echo "  .claude/skills"
   echo "  .claude/agents"

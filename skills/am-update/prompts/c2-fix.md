@@ -63,10 +63,12 @@ re-checked, against which repo commits, on what date.
 Run the budget before committing:
 
 ```
-python3 "$ASTRA/meta/scripts/doc_budget_lint.py" analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md
+python3 "$ASTRA/meta/scripts/doc_budget_lint.py" --readability --max-refs 0 \
+  analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md
 ```
 
 A `[FAIL]` blocks the commit: fix the document, do not raise the limits.
+`--max-refs 0` means no ticket numbers and no commit hashes in C2 at all.
 Commit C2 edits + c2-fix-summary + review-queue updates. The commit message and
 `c2-fix-summary` carry the evidence — the document does not.
 
@@ -92,6 +94,24 @@ then read all of it. The rules:
   «Выведено из рантайма и не используется» on `C2-сервисы.md` — not a row in the
   main table and not a paragraph of commit hashes.
 - **Line length ≤ 1000, file ≤ 96 KB.** One assertion per sentence.
+- **A flow section has three layers** (owner-approved format, 13.12.2026):
+  **Коротко** — up to three sentences: who takes part and where the data goes;
+  **Шаги** — a «Шаг | Что происходит» table for the normal path, diagrams
+  verbatim; **Что важно знать** — up to eight bullets: failures, data loss,
+  conditions that change behaviour, limits. One bullet is one theme.
+- **Essence, not size.** Short sentences take more bytes than dense prose —
+  that is fine. Noise does not go into C2: how something works inside, config
+  keys and flags when the thought survives without them, repeats of what the
+  table or diagram already say. Details live on `C2-справка.md` (verbatim
+  reference text) and `C2-сервисы.md` (service cards). Both start with
+  `<!-- budget-lint: reference -->` and are not held to the readability gates.
+- **Sentence ≤ 250 characters, bullet ≤ 400, paragraph ≤ 600. No «;» in prose.**
+- **A rewrite goes through writer ≠ checker.** In the 13.12.2026 run every one
+  of six rewritten sections came back from the checker with an invention or a
+  distortion (SDK "sends spans to the agent" where the diagram shows a direct
+  path to the collector, a retry ceiling attributed to the wrong delay). The
+  checker verifies against the old text: nothing invented, nothing distorted,
+  nothing essential lost.
 
 ## Edge cases
 

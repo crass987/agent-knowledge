@@ -57,6 +57,12 @@ Read each prompt file at the point it is needed — do not read all upfront.
 **Stage 2 — C2 audit.** Follow `skills/am-update/prompts/c2-audit.md` in full, using fresh profiles as evidence. Per-service subagents (≤5 parallel, clean context). Produces `meta/reports/c2-drift-YYYY-MM-DD.md` (report-only).
 *Status:* `Stage 2 — c2-audit: ✅N ⚠️N ❓N 👻N (HIGH: N)`.
 
+**Rule for every document am-update edits:** replace the stale statement, never
+append to it. No ticket numbers, commit hashes, dates of edits or process words
+in the text — evidence lives in the report and the commit. A document edited by
+agents has a budget, checked by `meta/scripts/doc_budget_lint.py` before the
+commit; a `[FAIL]` blocks it. Full rules — `prompts/c2-fix.md`, «Edit rules».
+
 **Stage 3 — C2 fix.** Follow `skills/am-update/prompts/c2-fix.md`. Classify each confirmed drift: code-wins → maker proposes C2 edit, separate checker verifies against code, commit on APPROVE; product-decision → append to review queue. Produces `meta/reports/c2-fix-summary-YYYY-MM-DD.md` and edits `analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md`.
 *Status:* `Stage 3 — c2-fix: N auto-fixed, M queued, K rejected-by-checker`.
 

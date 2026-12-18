@@ -12,8 +12,15 @@
 (PreToolUse, matcher Bash). Линтер берётся из .claude/skills/yt/ticket-lint.py
 проекта (корень — $CLAUDE_PROJECT_DIR); нет скилла — хук молчит.
 
-Отказ только при положительном доказательстве: текст есть, и линтер красный.
+Отказ только при положительном доказательстве: текст есть, и проверка красная.
 Файл --desc нечитаем, описания нет, линтер не смог запуститься — пропускаем.
+
+Срезы волны — короткие тикеты: решения владельца лежат в спеке волны, не в
+тикете, полный набор разделов к ним неприменим. Если в проекте есть файл
+.claude/yt-wave-prefix (одна строка — префикс тикетов, например `kim`), то
+текст со строкой «Волна: <префикс>-NNN» проверяется только на DoD-чеклист
+(`- [ ]`), полный линтер по нему не гоняется. Файла нет — все тикеты по
+полному канону.
 
 Проверка руками (из корня проекта):
   echo '{"tool_name":"Bash","tool_input":{"command":"yt edit LME-1 --desc t.md"}}' \
@@ -31,6 +38,22 @@ HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?\n.*\n\1(?![\w])", re.S)
 # вызов yt: токен, кончающийся на yt, затем create/edit
 YT_WRITE = re.compile(r"(?m)(?:^|[;&|]\s*)(\$?[\w./-]*[yY][tT])\s+(create|edit)\b")
 DESC = re.compile(r"--desc\s+(\"[^\"]*\"|'[^']*'|\S+)")
+CHECKLIST = re.compile(r"(?im)^[ \t]*-[ \t]+\[[ xX]\]")
+
+
+def wave_prefix(root):
+    """Префикс волны проекта или None, если файла настройки нет."""
+    try:
+        with open(os.path.join(root, ".claude", "yt-wave-prefix"),
+                  encoding="utf-8") as handle:
+            value = handle.read().strip().lower()
+        return value if re.fullmatch(r"[a-z][a-z0-9]*", value) else None
+    except (OSError, ValueError):
+        return None
+
+
+def is_wave_slice(text, prefix):
+    return re.search(r"(?im)^\s*Волна:\s*" + re.escape(prefix) + r"-\d+", text) is not None
 
 
 def deny(reason):
@@ -75,6 +98,14 @@ def main():
     if not texts:
         return
     root = os.environ.get("CLAUDE_PROJECT_DIR") or os.getcwd()
+    prefix = wave_prefix(root)
+    if prefix and is_wave_slice(texts[0], prefix):
+        # срез волны — короткий тикет: обязателен только DoD-чеклист
+        if not CHECKLIST.search(texts[0]):
+            deny("Срез волны без DoD-чеклиста: тикет со строкой «Волна: "
+                 + prefix + "-NNN» обязан иметь чеклист (`- [ ]` по каждому\n"
+                 "критерию готовности). Дополни описание и повтори.")
+        return
     lint = os.path.join(root, ".claude", "skills", "yt", "ticket-lint.py")
     if not os.path.isfile(lint):
         return

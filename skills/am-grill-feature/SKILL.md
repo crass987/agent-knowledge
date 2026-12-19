@@ -77,7 +77,13 @@ Investigate the actual codebase. Don't assume — verify.
 
 ### Phase 3: Verdict
 
-Produce a structured markdown artifact and save it under `PM/` per the routing test in `PM/CLAUDE.md`: a feature grill → `PM/initiatives/<theme>/`; a competitive grill → `PM/competitive/`. Never into `meta/`.
+A feature grill is a working draft, not an artifact. Write it to `PM/tmp/grill-<slug>.md`, show the owner the verdict in chat (benefit, cost and open questions in the first lines), then name the outcome you recommend and let the owner confirm it:
+
+- **Ticket.** The verdict is enough to act on. The ticket carries the decision: description by template plus a comment with the evidence. Delete the draft once the ticket is accepted.
+- **Initiative.** The grill is the start of larger work. Move it into `PM/initiatives/<slug>/` as the initiative's first document, then delete the draft.
+- **Research.** The value is in what was learned. Write the findings as a page under the theme's `references/` (or `product/research/`), register that page in `meta/research-index.md`, then delete the draft.
+
+The grill itself never goes into `meta/research-index.md`. A competitive grill → `PM/competitive/`. Never into `meta/`.
 
 **Output template:**
 
@@ -120,7 +126,7 @@ Produce a structured markdown artifact and save it under `PM/` per the routing t
 - **Investigate, don't assume.** Technical complexity must be based on actual code investigation.
 - **Flag unknowns.** If you can't assess something, explicitly flag it rather than guessing.
 - **Consider the cost of NOT doing the feature.** What happens if we skip it?
-- **Output location.** Save product output under `PM/` per the routing test in `PM/CLAUDE.md` (theme-specific → `PM/initiatives/<theme>/`; competitive → `PM/competitive/`; untethered one-off → `PM/sessions/`; disposable → `PM/tmp/`). Never write product artifacts into `meta/` — `meta/` is meta-repo infrastructure only.
+- **Output location.** A feature grill is a draft in `PM/tmp/` with one of three outcomes (ticket, initiative, research): you recommend, the owner confirms. A competitive grill → `PM/competitive/`. Never into `meta/`.
 - **Use external research.** Include source links for competitive and market claims.
 - **The feature is what's evaluated** — not the document, ticket, or conversation that mentions it.
 

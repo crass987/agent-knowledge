@@ -164,12 +164,28 @@ The owner must see, after each run, what was kept out of C2 and why. For every
 finding of the audit — applied or not — the fix summary carries one line in a
 section «Разделение находок»:
 
-    - **[service]** <finding> → C2 | профиль <repo> | очередь · <почему>
+    - **[service]** <finding> → C2 | C2-справка | профиль <repo> | очередь · <почему>
 
 The «почему» is a justification, not a label: which question decided it —
 «это связь между сервисами: X теперь принимает поток от Y», «внутреннее
 устройство: ключ задаёт интервал, между сервисами ничего не меняется»,
 «нужен выбор владельца: поведение за флагом».
+
+Where a finding goes (owner's decision, 20.12.2026):
+
+- **C2** — what the reader of the architecture must know: connections between
+  services, data flow.
+- **C2-справка.md** — operator facts: how a service behaves on failure, a full
+  disk, a queue limit. They do not go to the profile any more.
+- **профиль** — only what an agent opening someone else's repository needs and
+  cannot find in that repository: role, contracts with neighbours, a trap
+  verified against the code. Internal mechanisms stay in the code, a retelling
+  of the repo's `AGENTS.md` is not written.
+- **очередь** — needs the owner's choice.
+
+`C2-справка.md` is close to its size budget: before adding, check with
+`doc_budget_lint.py`. What does not fit goes to the queue with the ready
+sentence, not to the profile.
 
 If a finding goes to the profile but a case can be made for C2 — the reader
 could lose data, the failure is silent, a connection between services is

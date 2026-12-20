@@ -36,11 +36,28 @@ Skip list (owner's decision): `sizing-calculator` gets no profile.
 
 ## Step 2: Read the report and fix profiles
 
-Read the generated facts report. For each repo listed, compare the collected facts against `meta/repos/<name>.md`. Fix mismatches in these sections:
-- **Commands** — new/removed Makefile targets or npm scripts
-- **Tech Stack** — changed dependencies (go.mod, package.json, pyproject.toml)
-- **Project Structure** — new/removed directories and packages
-- **Cross-Repo Context** — new dependencies between services
+Read the generated facts report. For each repo listed, compare the collected facts against `meta/repos/<name>.md`.
+
+The profile is a thin layer (owner's decision, 20.12.2026): five sections from
+`TEMPLATE.md`, ceiling 12 КБ, reader — an agent opening someone else's
+repository for the first time. It adds what the repository does not have: role,
+contracts with neighbours, traps verified against the code. Fix mismatches in:
+
+- **Как работать** — a link to the repo's `AGENTS.md` stays valid, or the few
+  commands changed
+- **Карта** — a directory was renamed or removed
+- **Контракты с соседями** — new dependencies between services, shared library
+  versions at the consumers
+- **Ловушки** — a trap is no longer true: check against the code, then remove
+
+Do not add to the profile: file trees, endpoint lists, configuration dumps,
+file line references, internal mechanisms, history, a retelling of the repo's
+`AGENTS.md`. Operator facts (behaviour on failure, a full disk, a queue limit)
+go to `C2-справка.md` in `analytics-hub`. A profile over 12 КБ is not grown:
+either something is removed or the fact goes elsewhere.
+
+New profiles are created from `TEMPLATE.md` in the same five sections. The
+heading `## Контракты с соседями` is the one `collect-repo-facts.sh` reads.
 
 Priority focus:
 1. Repos with HIGH drift (>50 commits since last refresh) — check project structure first

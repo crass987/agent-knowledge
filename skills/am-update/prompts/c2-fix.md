@@ -137,16 +137,18 @@ then read all of it. The rules:
 - **Essence, not size.** Short sentences take more bytes than dense prose —
   that is fine. Noise does not go into C2: how something works inside, config
   keys and flags when the thought survives without them, repeats of what the
-  table or diagram already say. Details live on `C2-справка.md` (verbatim
-  reference text) and `C2-сервисы.md` (service cards). Both start with
-  `<!-- budget-lint: reference -->` and are not held to the readability gates.
+  table or diagram already say. Service cards live on `C2-сервисы.md` (it starts
+  with `<!-- budget-lint: reference -->` and is not held to the readability gates).
+  There is no third page for details: how something works inside lives in the code.
 - **Sentence ≤ 250 characters, bullet ≤ 400, paragraph ≤ 600. No «;» in prose.**
-- **C2 carries what is visible between services; the profile carries the rest**
-  (owner's rule, 20.12.2026). A connection, a data flow, a dependency, a port, a
-  table belong in C2. How a service works inside (caches, internal files, scrape
-  details, upload formats) belongs in `meta/repos/<service>.md`. An
-  «undocumented in C2» finding about internals goes to the profile, not to C2
-  and not to the review queue.
+- **C2 carries what is visible between services; the profile carries what an
+  agent cannot find in the repository; the rest stays in the code** (owner's
+  rule, 20.12.2026). A connection, a data flow, a dependency, a port, a table
+  belong in C2. A contract with a neighbour and a trap confirmed by the code
+  belong in `meta/repos/<service>.md`. How a service works inside (caches,
+  internal files, scrape details, upload formats, limits) belongs in the code:
+  an «undocumented in C2» finding about internals goes nowhere, not to the
+  profile, not to the review queue.
 - **A rewrite goes through writer ≠ checker.** In the 13.12.2026 run every one
   of six rewritten sections came back from the checker with an invention or a
   distortion (SDK "sends spans to the agent" where the diagram shows a direct

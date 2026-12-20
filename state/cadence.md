@@ -6,7 +6,7 @@
 Проверка: `scripts/cadence-check.sh` — печатает только просроченное active, молчит иначе.
 Еженедельная уборка — один прогон `am-update` (решение владельца 2026-12-07): внутри него estate-sweep, аудит доков (`am-docs-audit`) и `prune`. Отдельных строк у них нет.
 
-traverse | 14 | 2026-11-24 | active
+traverse | 14 | 2026-12-19 | active
 budgets | 30 | never | planned
-am-update | 7 | 2026-11-24 | active
+am-update | 7 | 2026-12-19 | active
 ssg-update | 14 | 2026-11-07 | active

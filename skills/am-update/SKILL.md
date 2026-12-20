@@ -50,6 +50,11 @@ Read each prompt file at the point it is needed — do not read all upfront.
 
 **Stage 0 — prep.** `DRY=0 ASTRA="$PWD" bash "$(cd ~/.claude/skills/am-update/.. && pwd)/scripts/estate-sweep.sh"` (weekly cleanup: deletes stale wave work files, 30-day TTL) then `./sync-repos.sh --force` then `./meta/scripts/collect-repo-facts.sh` → `meta/reports/facts-YYYY-MM-DD.md` (includes Profile Connections + per-repo drift status).
 *Status:* `Stage 0 — prep: facts at meta/reports/facts-<date>.md`.
+  Sync every repo, not only the ones a `--dry-run` calls behind: the dry run
+  does not `fetch`, so "up to date" there means "up to date with the last
+  fetch". On 19.12 fifteen clones were 1–346 commits behind during the whole
+  audit. The default `sync-repos.sh` (ff-only pull, dirty repos skipped) is
+  enough; `--force` only for repos that diverged.
 
 **Stage 1 — refresh profiles.** Follow `skills/am-update/prompts/refresh-agents.md` from Step 2 onward. Drift-aware: skip repos with `"none"` drift after a quick check; full review for `"N commits since..."` — **one light subagent per group of drifted repos** (≤5 in parallel), each gets the facts rows and profile paths of its group and returns `repo → changed lines | [REVIEW] items`. Apply the returned edits in the main session. Commit.
 *Status:* `Stage 1 — profiles refreshed: N updated, M unchanged`.

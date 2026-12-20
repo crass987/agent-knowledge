@@ -43,11 +43,11 @@ scope: harness
 ---
 type: operational
 key: astra-meta-push-needs-vpn
-insight: Astra meta-repo remote — приватный GitLab (gitlab.158-160-60-159.sslip.io); `git push` падает с SSL_ERROR_SYSCALL без VPN/доступа. agent-knowledge (GitHub) пушится штатно.
+insight: Astra meta-repo remote origin — приватный GitLab (gitlab.astra-monitoring.astralinux.ru/astra-monitoring-icl/workspace/am-meta-repo, перенесён со старого gitlab.158-160-60-159.sslip.io); `git push` падает с SSL_ERROR_SYSCALL без VPN/доступа. agent-knowledge (GitHub) пушится штатно.
 confidence: 9
 source: observed
 files: []
-ts: 2026-06-19
+ts: 2026-12-19
 scope: harness
 ---
 
@@ -123,10 +123,10 @@ insight: Док-сет по сидированию один — amps/docs/AMP-01
 confidence: 8
 source: observed
 files: [analytics-hub/amps/docs/AMP-013/seeding.md]
-ts: 2026-11-24
+ts: 2026-12-19
 scope: skill:am-docs-audit
 ---
-Traverse 2026-11-23: TO-BE-спека (improvements/docs/Установка и обновление/Сидирование/) заархивирована, «читать оба» больше не работает (seeding-model.md:32). Драйвер сидирования с MON-5755 — taskqueue (прогоняет seed-каталоги через /seeding/:kind под сервисным токеном); C2-строка taskqueue обновлена тем же прогоном Stage 3.
+Traverse 2026-11-23: TO-BE-спека (improvements/docs/Установка и обновление/Сидирование/, файл seeding-model.md) заархивирована, «читать оба» больше не работает. Драйвер сидирования с MON-5755 — taskqueue (прогоняет seed-каталоги через admin-backend `POST /api/v1/seeding/{kind}` под сервисным токеном, compose монтирует ./seeds); актуальное описание — C2-контейнеры.md (раздел «Массовая загрузка справочников (Seeding)») и C2-справка.md.
 
 ---
 type: operational
@@ -184,13 +184,16 @@ superseded_by: feedback-push-token
 ---
 type: operational
 key: meta-clone-single-branch-refspec
-insight: Клоны суб-репо в meta-repo (monitoring-astra-icl и др.) имеют refspec, пиненый к ОДНОЙ ветке (dev) — `git branch -r` показывает только dev. Чтобы увидеть feature-ветки, на которых стоят ArgoCD-стенды (напр. `sharding` → стенд am-sharding), юзай `git ls-remote origin 'refs/heads/*'` или `git fetch origin <branch>`; дефолтный fetch их не приносит.
+insight: Клоны суб-репо в meta-repo (monitoring-astra-icl и др.) имеют refspec, пиненый к ОДНОЙ ветке (dev) — `git branch -r` показывает только dev. Чтобы увидеть feature-ветки, на которых стоят ArgoCD-стенды (напр. `sharding` → стенд am-sharding), юзай `git ls-remote origin 'refs/heads/*'`; дефолтный fetch их не приносит.
 confidence: 9
 source: observed
 files: ["clone-repos.sh", "repos.yml"]
-ts: 2026-08-11
+ts: 2026-12-19
 scope: harness
+status: superseded
+superseded_by: astra-clone-fetch-refspec-maps-target-branch-only
 ---
+Совет «git fetch origin <branch>» неверен: без refspec ветка попадает только в FETCH_HEAD, origin/<branch> не появляется. Правильный вызов — в [[astra-clone-fetch-refspec-maps-target-branch-only]].
 
 ---
 type: operational
@@ -237,7 +240,7 @@ files: ["meta/scripts/collect-repo-facts.sh"]
 ts: 2026-09-04
 scope: project
 status: superseded
-superseded_by: ref-collect-repo-facts-quirks
+superseded_by: am-update-drift-window-own-profile-date
 ---
 admin-console: facts показал 16 коммитов с 2026-09-03, фактическое окно после аудита 08-11 — ~230. Отдельный дефект: секция Dirs go-lib в facts обрезана на 30 записях (поднять лимит листинга в collect-repo-facts.sh).
 
@@ -342,10 +345,10 @@ insight: Правила лицензионного подсчёта Astra Monito
 confidence: 9
 source: observed
 files: ["go-lib/entity/ls/license.go", "config-api/internal/license/license.go", "license-service/internal/app/service.go"]
-ts: 2026-11-05
+ts: 2026-12-19
 scope: project
 ---
-Хост-слот = «хотя бы одно из: экспортеры/локальный таргет, SNMPTraps.Enabled, Logs, Beyla» + по слоту на уникальный нелокальный Metrics.CustomTargets-адрес; SNMP/IPMI-таргеты = отдельная ext-квота; desktop всегда ровно 1 (license-service service.go:367). Usage считает license-service по активным агентам (starting/running, не disabled).
+Хост-слот = «хотя бы одно из: экспортеры/локальный таргет, SNMPTraps.Enabled, Logs, Beyla» + по слоту на уникальный нелокальный Metrics.CustomTargets-адрес; SNMP/IPMI-таргеты = отдельная ext-квота; desktop всегда ровно 1 (go-lib/entity/ls/license.go:26-27, case ca.DesktopAgentType — то же место считает host/ext-слоты); license-service/internal/app/service.go:359-361 лишь вызывает ls.CountAgentUsage. Usage считает license-service по активным агентам (starting/running, не disabled).
 
 ---
 type: operational
@@ -380,11 +383,11 @@ scope: project
 ---
 type: operational
 key: slo-platform-constraints
-insight: Для расчётов за длинные окна платформа ограничена — VictoriaMetrics single хранит 30 дней по умолчанию (umbrella values.yaml retentionPeriod: 30d), в compose и devbox флагов нет; vmalert, alertmanager, Mimir/Thanos ruler и recording rules не деплоятся; у монитора нет удержания «for» (problem_open_delay / problem_close_delay есть в модели и UI, но event-processing их не читает); PDF-, Excel-библиотек и планировщика нет ни в одном Go-репо, CSV-экспорт таблиц в admin-console готов, но выключен (CoreTable exportable=false).
+insight: Для расчётов за длинные окна платформа ограничена — VictoriaMetrics single хранит 30 дней по умолчанию (umbrella values.yaml retentionPeriod: 30d), в compose и devbox флагов нет; vmalert, alertmanager, Mimir/Thanos ruler и recording rules не деплоятся; у монитора нет удержания «for» (problem_open_delay / problem_close_delay применяет event-processing/internal/monitor/delays.go — ApplyProblemDelays задерживает создание/закрытие проблемы от TriggeredTimestamp/RecoveredTimestamp, это не удержание «for»); PDF-, Excel-библиотек и планировщика нет ни в одном Go-репо, CSV-экспорт таблиц в admin-console готов, но выключен (CoreTable exportable=false).
 confidence: 9
 source: observed
-files: ["monitoring-astra-icl/helm-charts/astra-monitoring-umbrella/values.yaml", "go-lib/entity/ep/monitor/monitor.go", "admin-console/src/shared/ui/CoreTable/CoreTable.tsx"]
-ts: 2026-11-24
+files: ["monitoring-astra-icl/helm-charts/astra-monitoring-umbrella/values.yaml", "go-lib/entity/ep/monitor/monitor.go", "event-processing/internal/monitor/delays.go", "admin-console/src/shared/ui/CoreTable/CoreTable.tsx"]
+ts: 2026-12-19
 scope: project
 ---
 Следствие для SLO/отчётов: месяц длиннее хранения метрик → нужна суточная свёртка или расчёт по истории проблем в PostgreSQL (ep_problems без очистки; ep_problem_logs в ClickHouse — TTL 60 дней). История проблем в PG переживает любой период, но удаляется каскадом вместе с монитором.
@@ -395,14 +398,14 @@ scope: project
 ---
 type: operational
 key: am-update-drift-window-own-profile-date
-insight: Дрейф «N commits since» в facts-отчёте считается от даты «Last AGENTS.md refresh» самого репо — для Stage 1 бесполезен; окно профиля считать от отметки Last refreshed в шапке meta/repos/<name>.md
+insight: Дрейф «N commits since» в facts-отчёте считается от даты «Last AGENTS.md refresh» самого репо — для Stage 1 бесполезен; отдельной отметки в шапке профиля нет — в meta/repos/<name>.md есть только updated:, а collect-repo-facts.sh берёт дату последнего коммита репо, трогающего его AGENTS.md (git log -1 --format=%cs -- AGENTS.md), и печатает «Last AGENTS.md refresh»
 confidence: 10
 source: observed
 files: ["meta/scripts/collect-repo-facts.sh"]
-ts: 2026-11-24
+ts: 2026-12-19
 scope: harness
 ---
-Проверено по коду collect-repo-facts.sh:101-125 и живыми цифрами 23.11 (e2e: 1953 в отчёте против 286 настоящих; analytics-hub 325 против 361; agent 2 против 8). Заменяет [[facts-drift-counter-profile-date]].
+Проверено по коду collect-repo-facts.sh (19.12: датировка AGENTS.md на строках 91-96, расчёт окна на 108) и живыми цифрами 23.11 (e2e: 1953 в отчёте против 286 настоящих; analytics-hub 325 против 361; agent 2 против 8). Заменяет [[facts-drift-counter-profile-date]].
 
 ---
 type: operational
@@ -427,3 +430,60 @@ ts: 2026-11-24
 scope: harness
 ---
 Практика 23-24.11: (1) классификацию 120 предметов разбивать на группы ≤30 с записью файла до ответа; (2) приостановленный воркфлоу возобновлять resumeFromRunId; (3) признак эхо-цикла — транскрипт агента >100 МБ при норме 1–4 МБ: останавливать воркфлоу, батч переделывать редо-прогоном; (4) тяжёлые прогоны не запускать при 5h-окне квоты >90%.
+
+---
+type: operational
+key: doc-lint-guard-manual-run
+insight: Хук doc_lint_guard (PostToolUse Edit/Write в документах Astra) блокирует «;» в прозе, прямые кавычки и «...»; вручную питается JSON из stdin, а не путём из аргументов
+confidence: 9
+source: observed
+files: ["meta/scripts/doc_lint_guard.py"]
+ts: 2026-12-12
+scope: harness
+---
+Ручной прогон перед показом владельцу (файлы саб-агентов хук мог не увидеть): `echo '{"tool_name":"Write","tool_input":{"file_path":"<путь>"}}' | python3 meta/scripts/doc_lint_guard.py` — пустой вывод значит чисто. В прозаических документах Astra сразу писать без точки с запятой: перечисления внутри скобок через запятую, а самостоятельные мысли отдельными предложениями. 12.12 одна правка хэндоффа с 12 «;» дала 12 блокировок подряд.
+
+---
+type: operational
+key: zabbix-official-templates-corpus
+insight: Официальные шаблоны Zabbix — бесплатный корпус для статистики по триггерам (317 шаблонов, 9686 триггеров на 17.12.2026). raw.githubusercontent.com для них отдаёт 404, работает разреженный клон git clone --depth 1 --filter=blob:none --sparse https://github.com/zabbix/zabbix.git, затем git sparse-checkout set templates.
+confidence: 9
+source: observed
+files: []
+ts: 2026-12-17
+scope: harness
+---
+Считать выражения лучше скриптом на Python (python3 -I): rg и grep внутри такого клона падали с предупреждениями ugrep и обрывали подсчёт. Скрипт для статистики лежал в /tmp/zts/stat.py, не сохранён.
+
+---
+type: operational
+key: am-update-line-ids-not-file-lines
+insight: Воркфлою нельзя давать номера строк файла как ключи пунктов: агенты читают служебные строки и угадывают предмет (19.12 — 79 из 202 результатов сверки очереди отброшены).
+confidence: 9
+source: observed
+files: [skills/am-update/prompts/c2-fix.md]
+ts: 2026-12-19
+scope: harness
+---
+
+---
+type: operational
+key: parallel-agents-git-index-lock
+insight: Когда сабагенты параллельно гоняют git diff/show в метарепо, коммит падает с «index.lock exists». Это транзитная блокировка: повторить коммит в цикле с паузой 3 с, файл блокировки не трогать.
+confidence: 9
+source: observed
+files: []
+ts: 2026-12-19
+scope: harness
+---
+
+---
+type: operational
+key: auto-mode-blocks-sweep-deletion
+insight: Автоматический режим не пропускает rm -rf чужих файлов по сухому прогону. Обратимый путь — перенести в .claude/archive/<дата>-sweep/ вне поля зрения estate-sweep.sh (glob .claude/wave* и HANDOFF-* на глубине 1).
+confidence: 8
+source: observed
+files: []
+ts: 2026-12-19
+scope: harness
+---

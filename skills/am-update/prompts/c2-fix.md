@@ -118,3 +118,13 @@ then read all of it. The rules:
 - **No source access** (🔒) → queue, never guess.
 - **Edit rewires a whole flow** (broad semantic change) → queue even if code-wins; flag HIGH-for-review in summary.
 - **Maker/checker disagree on facts** → REJECT, queue.
+- **Stable keys, never file line numbers.** Subagents get a drift or a
+  queue item by an id (`c2-NN`) or by its text, never by a line number of
+  `review-queue.md`: lines shift, and a header line reads as an item (19.12:
+  79 of 202 verdicts pointed at the wrong line).
+- **A repair agent applies the listed corrections only.** Never brief it to
+  «устранить противоречие»: it rewrites the whole flow (19.12: «Логи»). A
+  whole-flow rewrite stays in the review queue. A contradiction with an
+  already applied edit is fixed with a point edit, or that edit is reverted.
+- **Several edits touch one passage → the largest goes first**, the rest are
+  merged into the already changed text.

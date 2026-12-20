@@ -12,6 +12,28 @@ Follow these steps in order.
 `sync-repos.sh --force` brings all repos to server state (correct branch, latest commits); repos with uncommitted changes are skipped with `[DIRTY]` — commit or stash them first (preview: `--dry-run` after a fetch).
 After completion, a facts report will be at `meta/reports/facts-YYYY-MM-DD.md` (today's date).
 
+## Step 1b: Cover every cloned repo
+
+`repos.yml` is the list of repos, `meta/repos/` is the list of profiles. Compare
+them — Stage 1 used to take its work list from `meta/repos/`, so every new repo
+stayed without a profile until someone noticed (19.12: six repos, among them
+`ai-agent` and the three 1C components).
+
+```bash
+for r in $(yq '.core[].name' repos.yml) $(yq '.infra[].name' repos.yml); do
+  [ -f "meta/repos/$r.md" ] || echo "NO PROFILE: $r"
+done
+```
+
+For each `NO PROFILE` not on the skip list: one writer agent creates
+`meta/repos/<repo>.md` from `TEMPLATE.md` (state, not history; the canonical
+`## Cross-Repo Context` heading — `collect-repo-facts.sh` reads it), a separate
+checker verifies every fact against the code. Do not let a drift agent create a
+profile on the side: on 19.12 one did, and nothing had checked it against the
+template.
+
+Skip list (owner's decision): `sizing-calculator` gets no profile.
+
 ## Step 2: Read the report and fix profiles
 
 Read the generated facts report. For each repo listed, compare the collected facts against `meta/repos/<name>.md`. Fix mismatches in these sections:
@@ -43,4 +65,9 @@ Write a summary to `meta/reports/refresh-summary-YYYY-MM-DD.md` with three secti
 
 ## Rules
 
+- **The profile is state, not history.** No ticket numbers, commit hashes,
+  edit dates or change narration in the body. The refresh comment is
+  `<!-- Last refreshed: YYYY-MM-DD -->` and nothing else. The checker reads
+  the added lines of `git diff`, not only the author's list: on 19.12 every
+  profile came back with tickets and hashes despite this rule.
 **CRITICAL: You MUST ONLY modify documentation files in the meta-repo (meta/repos/*.md, files under meta/reports/, AGENTS.md). NEVER modify any files in the service repositories. This is a read-only operation on all service code — your write scope is strictly limited to .md files in the meta-repo.**

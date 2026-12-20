@@ -370,10 +370,10 @@ insight: am-release-notes — релиз живёт папкой release-notes/<
 confidence: 9
 source: observed
 files: [analytics-hub/internal_docs/docs/release-notes/]
-ts: 2026-11-24
+ts: 2026-12-19
 scope: harness
 ---
-SKILL.md am-release-notes требует `YYYY-MM-DD-*`, README папки — `vX.Y.Z-release-notes.md`, фактика папки — `1.7.0-release-notes-dev.md` / `1.7.0-changelog.md` / `1.7.0-release-notes-marketing.md` (три файла, префикс = версия без «v»). Название по версии устойчивее к переносу даты релиза. Перед следующей генерацией: ls -t папки решает.
+История: SKILL.md am-release-notes требовал `YYYY-MM-DD-*`, README папки — `vX.Y.Z-release-notes.md`, фактика папки — `1.7.0-release-notes-dev.md` / `1.7.0-changelog.md` / `1.7.0-release-notes-marketing.md` (префикс = версия без «v»). С 2026-10-22 формат — папка `release-notes/<версия>/` с файлами dev.md, changelog.md, marketing.md (на 19.12: 1.4.0–1.8.0; в 1.7.1 только changelog.md). Название по версии устойчивее к переносу даты релиза. Перед следующей генерацией: ls -t папки решает.
 
 См. также: [[release-notes-infra-by-code]], [[release-notes-scope-vs-merged-dev]].
 
@@ -574,3 +574,71 @@ scope: harness
 Разбор SIRIUS-тикетов ОСК 03.12.2026: 7 тикетов → 206 910 символов и 3 526 строк, после сжатия 41 399 символов и 815 строк — читается двумя вызовами Read. Скрипт сжатия держать вне папки с данными и запускать с `-I`. В тот же прогон снова наступил на `--include=*.go` без кавычек в zsh — см. [[zsh-glob-unquoted-url]].
 
 См. также: [[jira-mcp-broad-text-jql-oversize]].
+
+---
+type: pitfall
+key: grep-wrapper-ugrep-regex-complexity
+insight: В оболочке Claude Code на этой машине `grep` — шелл-функция поверх ugrep (из shell-snapshots). С флагом `-o` и ограниченным повтором вида `.{0,220}` она падает с «exceeds complexity limits». Работает `command grep -E` с тем же шаблоном или короткий Python-скрипт. Без `-o` (подсчёт `-c`, `-l`) тот же шаблон проходит.
+confidence: 9
+source: observed
+files: []
+ts: 2026-12-12
+scope: harness
+---
+12.12.2026 три раза за один прогон в метарепо Astra: в сессии pm-helper и в двух её сабагентах, все искали контекст вокруг совпадения в файлах `PM/`. Проверка: `grep -n -o -E '.{0,160}MON-624[6-9].{0,220}'` — ошибка, `command grep` с тем же шаблоном — 32 строки, `grep -c -E` — работает.
+
+---
+type: pitfall
+key: shared-handoff-block-replace-by-script
+insight: Файл хэндоффа инициативы пишут до трёх сессий Claude одновременно, и в git его может не быть (untracked). Замена блока скриптом «от заголовка до следующего заголовка» сносит чужие записи, появившиеся за минуты до этого. Править таким файлом только Edit по точному якорю, перечитав его перед правкой. Снесённое восстанавливается из транскрипта сессии-жертвы: `~/.claude/projects/<проект>/<session-id>.jsonl` держит входы её tool_use (у Edit — old_string и new_string, повторы идут подряд), `~/.claude/file-history/<session-id>/` — состояние файла до правки. Перед повторным применением правки проверять, нет ли уже её текста: правка, чей текст позже менялся, при повторе задаёт дубли.
+confidence: 9
+source: observed
+files: []
+ts: 2026-12-13
+scope: harness
+---
+13.12.2026, `HANDOFF-pm-helper.md` мониторинга 1С: скрипт сжал закрытый пункт 4 (в диапазон попали 55 строк вместо моих 17) и снял пункт 5 пятой сессии, дописанный в 11:44–11:48. Восстановлено в 11:52–11:56 по её транскрипту, дубли двух строк из «Практики» убраны.
+
+---
+type: pitfalls
+key: workflow-template-brace-crashes-at-runtime
+insight: `${X}` внутри template literal в скрипте Workflow даёт ReferenceError в рантайне, ветка падает целиком после запуска. Перед отправкой проверить, что в тексте промпта нет незакрытых фигурных скобок.
+confidence: 9
+source: observed
+files: []
+ts: 2026-12-19
+scope: harness
+---
+
+---
+type: pitfalls
+key: repair-agent-rewrites-whole-flow
+insight: Агент-ремонтник исполняет «устранить противоречие» буквально и переписывает целый поток C2, даже когда мейкеры квалифицировали это как продукт-решение. В брифе ремонта прямо запрещать переписывание разделов потоков и требовать точечных правок.
+confidence: 9
+source: observed
+files: [skills/am-update/prompts/c2-fix.md]
+ts: 2026-12-19
+scope: harness
+---
+
+---
+type: pitfalls
+key: profile-agents-add-provenance
+insight: Агенты Stage 1 (обновление профилей) несут в профиль номера тикетов, хэши и пересказ истории, даже когда правило написано в брифе. Нужен отдельный проход чистки с независимым проверяющим (19.12: 20 файлов, два круга). В бриф Stage 1 добавлять отрицательные примеры и проверку добавленных строк diff.
+confidence: 8
+source: observed
+files: [skills/am-update/prompts/refresh-agents.md]
+ts: 2026-12-19
+scope: harness
+---
+
+---
+type: pitfall
+key: registry-view-md-needs-hand-header
+insight: registry_to_md.py выдаёт вид реестра без шапки и раздела «Связи», graph_lint падает на новом файле в PM/strategy/registry-views. Шапку и связи добавлять руками после генерации, по образцу предыдущего снапшота.
+confidence: 9
+source: observed
+files: [meta/scripts/registry_to_md.py]
+ts: 2026-12-19
+scope: harness
+---

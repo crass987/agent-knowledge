@@ -49,13 +49,13 @@ contracts with neighbours, traps verified against the code. Fix mismatches in:
 - **Карта** — a directory was renamed or removed
 - **Контракты с соседями** — new dependencies between services, shared library
   versions at the consumers
-- **Ловушки** — a trap is no longer true: check against the code, then remove
+- **Ловушки** — a trap is no longer true: check against the code, then remove. A trap whose cause is inside this repository does not belong here: send it to the owners
 
 Do not add to the profile: file trees, endpoint lists, configuration dumps,
 file line references, internal mechanisms, history, a retelling of the repo's
 `AGENTS.md`. Operator facts (behaviour on failure, a full disk, a queue limit) do not go to the profile. One about a connection between services goes to the block «Что важно знать» in `analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md`; one about the internals of a single repository goes nowhere — the code is its home.
 
-A trap enters the profile only verified against the code. The agent that adds a trap names the file where the code confirms it; a trap without that confirmation is not written and not kept «just in case» (owner's decision, 20.12.2026). A trap that no longer holds is removed, not annotated.
+The section «Ловушки» keeps only a trap for an outsider: its cause is in another repository, or its consequence hits a neighbour, and the reader cannot see the cause here (owner's decision, 20.12.2026). A trap internal to the repository — a build target, a config key, a port — goes to the handover document for repository owners, the team writes it into their own `AGENTS.md`. Every trap kept is verified against the code: the agent names the file that confirms it. A trap without that confirmation, or one that no longer holds, is removed, not annotated.
 
 The profile is checked by the machine, not by words in a prompt:
 

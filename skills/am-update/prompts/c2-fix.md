@@ -184,8 +184,10 @@ Where a finding goes (owner's decision, 20.12.2026):
   services, data flow. A fact about how services behave towards each other on
   failure goes to the block «Что важно знать» of that flow.
 - **профиль** — only what an agent opening someone else's repository needs and
-  cannot find in that repository: a contract with neighbours, a trap verified
-  against the code. The agent names the file that confirms it, the profile
+  cannot find in that repository: a contract with neighbours, and a trap whose
+  cause is in another repository or whose consequence hits a neighbour. A trap
+  internal to the repository goes to the owners for their own `AGENTS.md`, not
+  to the profile. The agent names the file that confirms a kept trap, the profile
   passes `doc_budget_lint.py --profile`, or the fact does not go there.
 - **очередь** — needs the owner's choice.
 

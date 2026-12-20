@@ -51,6 +51,9 @@ Write `meta/reports/c2-fix-summary-<date>.md`:
 # C2 Fix Summary — {date}
 - Auto-fixed (code-wins, checker-approved): N
 - Queued (product-decision / checker-rejected): M
+- To profiles: B · Proposed for C2 by the agent: D
+## Разделение находок
+- **[service]** <finding> → … · <почему>
 ## Applied edits
 - [<service>] <what changed in C2> — checker: APPROVE
 ## Queued
@@ -154,6 +157,29 @@ then read all of it. The rules:
 ## Edge cases
 
 - **No source access** (🔒) → queue, never guess.
+
+## Record where every finding went (owner's rule, 20.12.2026)
+
+The owner must see, after each run, what was kept out of C2 and why. For every
+finding of the audit — applied or not — the fix summary carries one line in a
+section «Разделение находок»:
+
+    - **[service]** <finding> → C2 | профиль <repo> | очередь · <почему>
+
+The «почему» is a justification, not a label: which question decided it —
+«это связь между сервисами: X теперь принимает поток от Y», «внутреннее
+устройство: ключ задаёт интервал, между сервисами ничего не меняется»,
+«нужен выбор владельца: поведение за флагом».
+
+If a finding goes to the profile but a case can be made for C2 — the reader
+could lose data, the failure is silent, a connection between services is
+involved — propose the C2 sentence in the same line: «предложение в C2: <текст
+пункта>», with the reason. The owner reads the proposals and says which to
+add; the agent does not add them on its own.
+
+The run summary gets one status line:
+`Stage 3 — findings split: A to C2, B to profiles, C queued, D proposed for C2`.
+D is zero — say so; an empty list is a result too.
 - **Edit rewires a whole flow** (broad semantic change) → queue even if code-wins; flag HIGH-for-review in summary.
 - **Maker/checker disagree on facts** → REJECT, queue.
 - **Stable keys, never file line numbers.** Subagents get a drift or a

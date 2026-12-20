@@ -73,6 +73,10 @@ commit; a `[FAIL]` blocks it. For the C2 flow pages run it with
 
 **Stage 3 — C2 fix.** Follow `skills/am-update/prompts/c2-fix.md`. Classify each confirmed drift: code-wins → maker proposes C2 edit, separate checker verifies against code, commit on APPROVE; product-decision → append to review queue. Produces `meta/reports/c2-fix-summary-YYYY-MM-DD.md` and edits `analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md`.
 *Status:* `Stage 3 — c2-fix: N auto-fixed, M queued, K rejected-by-checker`.
+  Every finding gets a line «куда и почему» in the fix summary (C2, profile,
+  queue); a finding sent to the profile that may deserve C2 comes with a
+  proposed sentence and a reason — the owner decides. Status line two:
+  `Stage 3 — findings split: A to C2, B to profiles, C queued, D proposed for C2`.
 
 **Stage 4 — capability-registry audit/fix.** Follow `skills/am-update/prompts/capability-registry-audit.md` then `capability-registry-fix.md`. Run `meta/scripts/capability_registry_check.py PM/strategy/functional-registry.md analytics-hub/internal_docs` → drift (broken proofs, bad statuses); detect graduations (роадмап/Частично features now shipped → upgrade candidate). Fix code-wins (broken link, graduated feature) via maker/checker → edit `PM/strategy/functional-registry.md`; judgment (verdict changes) → review queue. Regenerate views (gated): `registry_to_xlsx.py` + `registry_to_md.py` → артефакты в `PM/strategy/registry-views/AM-<версия>-<дата>.{md,xlsx}`. Confluence — модель «страница на релиз» (с 2026-10-01): родитель «Реестр функциональности AM» `728802299`, новый релиз = новый ребёнок (актуальный: 1.7.0 = `728802300`), старые страницы не редактируются; обновить у родителя строку «Актуальный релиз». `content_file` только внутри Astra-воркспейса (MCP режет /tmp). xlsx attach is manual (MCP `upload_attachment` currently broken). The registry source lives in the **PM** sibling repo (NOT synced by Stage 0 — maintained directly).
 *Status:* `Stage 4 — capability-registry: N drift, M auto-fixed, K queued; views regenerated, Confluence updated`.

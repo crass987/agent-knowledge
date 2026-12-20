@@ -63,8 +63,22 @@ re-checked, against which repo commits, on what date.
 Run the budget before committing:
 
 ```
-python3 "$ASTRA/meta/scripts/doc_budget_lint.py" --readability --max-refs 0 \
+python3 "$ASTRA/meta/scripts/doc_budget_lint.py" --readability --max-refs 0 --blocks \
   analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md
+python3 "$ASTRA/meta/scripts/c2_diagram_lint.py" \
+  analytics-hub/internal_docs/docs/Архитектура/C2-*.md
+```
+
+The diagram lint matters as soon as a diagram has `linkStyle`: mermaid
+numbers edges in source order (a line with `A & B --> C` is two edges), so
+adding or moving an edge shifts the colours onto other arrows. After any edit
+to an edge re-check the `linkStyle` indices against the edges, not only the count.
+
+The overview diagram is coloured by owner's decision (20.12.2026): nodes by
+component kind (`classDef` svc / collect / store / infra / ui / ext), arrows by
+kind of data (metrics, logs and signals, traces, storage, config and
+management, API calls, auth). The legend under it is a second mermaid block and
+must stay in the same colours. Keep new arrows in that scheme.
 ```
 
 A `[FAIL]` blocks the commit: fix the document, do not raise the limits.
@@ -97,8 +111,26 @@ then read all of it. The rules:
 - **A flow section has three layers** (owner-approved format, 13.12.2026):
   **Коротко** — up to three sentences: who takes part and where the data goes;
   **Шаги** — a «Шаг | Что происходит» table for the normal path, diagrams
-  verbatim; **Что важно знать** — up to eight bullets: failures, data loss,
-  conditions that change behaviour, limits. One bullet is one theme.
+  verbatim; **Что важно знать** — up to five bullets of at most 300 characters each
+  (was eight bullets; 20.12.2026):
+  failures, data loss, conditions that change behaviour, limits. One bullet is
+  one theme.
+- **A «Что важно знать» bullet earns its place by changing the reader’s
+  action** (owner’s rule, 20.12.2026): the reader sets something up, restarts,
+  checks, or learns where data can be lost. A fact that only describes how the
+  service works inside belongs in the profile `meta/repos/<service>.md` —
+  config keys, field and file names, how the code learns a value, library
+  internals. Write the bullet as situation → what happens → what to do. Leave
+  a code name only when the reader must find it to act. The checker asks of
+  every new bullet: «what will the reader do differently?» — no answer, the
+  bullet goes to the profile.
+  `doc_budget_lint.py --blocks` enforces the limits mechanically (five bullets,
+  300 characters per bullet, six code names per block, no `file.go:123` in the
+  text); a section listed in
+  `BLOCK_DEBT` is exempt until it is rewritten in this style — rewrite one,
+  remove it from the list in the same commit. Length limits alone did not stop
+  the clutter: on 19.12 every «Метрики» bullet was under 400 characters and
+  the block carried 25 code names.
 - **Essence, not size.** Short sentences take more bytes than dense prose —
   that is fine. Noise does not go into C2: how something works inside, config
   keys and flags when the thought survives without them, repeats of what the
@@ -106,6 +138,12 @@ then read all of it. The rules:
   reference text) and `C2-сервисы.md` (service cards). Both start with
   `<!-- budget-lint: reference -->` and are not held to the readability gates.
 - **Sentence ≤ 250 characters, bullet ≤ 400, paragraph ≤ 600. No «;» in prose.**
+- **C2 carries what is visible between services; the profile carries the rest**
+  (owner's rule, 20.12.2026). A connection, a data flow, a dependency, a port, a
+  table belong in C2. How a service works inside (caches, internal files, scrape
+  details, upload formats) belongs in `meta/repos/<service>.md`. An
+  «undocumented in C2» finding about internals goes to the profile, not to C2
+  and not to the review queue.
 - **A rewrite goes through writer ≠ checker.** In the 13.12.2026 run every one
   of six rewritten sections came back from the checker with an invention or a
   distortion (SDK "sends spans to the agent" where the diagram shows a direct

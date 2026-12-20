@@ -48,7 +48,7 @@ The full run does not fit one context window. The main session only runs scripts
 
 Read each prompt file at the point it is needed — do not read all upfront.
 
-**Stage 0 — prep.** `DRY=0 ASTRA="$PWD" bash "$(cd ~/.claude/skills/am-update/.. && pwd)/scripts/estate-sweep.sh"` (weekly cleanup: deletes stale wave work files, 30-day TTL) then `./sync-repos.sh --force` then `./meta/scripts/collect-repo-facts.sh` → `meta/reports/facts-YYYY-MM-DD.md` (includes Profile Connections + per-repo drift status).
+**Stage 0 — prep.** `DRY=0 ASTRA="$PWD" bash "$(cd ~/.claude/skills/am-update/.. && pwd)/scripts/estate-sweep.sh"` (weekly cleanup: deletes stale wave work files, 30-day TTL) then `./sync-repos.sh` (`--force` only for a repo that diverged) then `./meta/scripts/collect-repo-facts.sh` → `meta/reports/facts-YYYY-MM-DD.md` (includes Profile Connections + per-repo drift status).
 *Status:* `Stage 0 — prep: facts at meta/reports/facts-<date>.md`.
   Sync every repo, not only the ones a `--dry-run` calls behind: the dry run
   does not `fetch`, so "up to date" there means "up to date with the last
@@ -56,7 +56,7 @@ Read each prompt file at the point it is needed — do not read all upfront.
   audit. The default `sync-repos.sh` (ff-only pull, dirty repos skipped) is
   enough; `--force` only for repos that diverged.
 
-**Stage 1 — refresh profiles.** Follow `skills/am-update/prompts/refresh-agents.md` from Step 2 onward. Drift-aware: skip repos with `"none"` drift after a quick check; full review for `"N commits since..."` — **one light subagent per group of drifted repos** (≤5 in parallel), each gets the facts rows and profile paths of its group and returns `repo → changed lines | [REVIEW] items`. Apply the returned edits in the main session. Commit.
+**Stage 1 — refresh profiles.** Follow `skills/am-update/prompts/refresh-agents.md` from Step 2 onward. Drift-aware: skip repos with `"none"` drift after a quick check; full review for `"N commits since..."` — **one light subagent per group of drifted repos** (≤5 in parallel), each gets the facts rows and profile paths of its group and returns `repo → changed lines | [REVIEW] items`. Apply the returned edits in the main session. Then `python3 meta/scripts/doc_budget_lint.py meta/repos/<touched>.md --profile` on every profile the stage touched: a profile is a thin layer of five sections, 12 КБ at most, no `file.go:123`. A `[FAIL]` blocks the commit. A trap is added only with the file that confirms it in the code. Commit.
 *Status:* `Stage 1 — profiles refreshed: N updated, M unchanged`.
 
 **Stage 2 — C2 audit.** Follow `skills/am-update/prompts/c2-audit.md` in full, using fresh profiles as evidence. Per-service subagents (≤5 parallel, clean context). Produces `meta/reports/c2-drift-YYYY-MM-DD.md` (report-only).
@@ -74,9 +74,10 @@ commit; a `[FAIL]` blocks it. For the C2 flow pages run it with
 **Stage 3 — C2 fix.** Follow `skills/am-update/prompts/c2-fix.md`. Classify each confirmed drift: code-wins → maker proposes C2 edit, separate checker verifies against code, commit on APPROVE; product-decision → append to review queue. Produces `meta/reports/c2-fix-summary-YYYY-MM-DD.md` and edits `analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md`.
 *Status:* `Stage 3 — c2-fix: N auto-fixed, M queued, K rejected-by-checker`.
   Every finding gets a line «куда и почему» in the fix summary (C2, profile,
-  queue); a finding sent to the profile that may deserve C2 comes with a
-  proposed sentence and a reason — the owner decides. Status line two:
-  `Stage 3 — findings split: A to C2, B to profiles, C queued, D proposed for C2`.
+  queue, nowhere). «Nowhere» is the default: an internal mechanism of one
+  repository stays in the code. A finding sent to the profile that may deserve
+  C2 comes with a proposed sentence and a reason — the owner decides. Status
+  line two: `Stage 3 — findings split: A to C2, B to profiles, C queued, D nowhere, E proposed for C2`.
 
 **Stage 4 — capability-registry audit/fix.** Follow `skills/am-update/prompts/capability-registry-audit.md` then `capability-registry-fix.md`. Run `meta/scripts/capability_registry_check.py PM/strategy/functional-registry.md analytics-hub/internal_docs` → drift (broken proofs, bad statuses); detect graduations (роадмап/Частично features now shipped → upgrade candidate). Fix code-wins (broken link, graduated feature) via maker/checker → edit `PM/strategy/functional-registry.md`; judgment (verdict changes) → review queue. Regenerate views (gated): `registry_to_xlsx.py` + `registry_to_md.py` → артефакты в `PM/strategy/registry-views/AM-<версия>-<дата>.{md,xlsx}`. Confluence — модель «страница на релиз» (с 2026-10-01): родитель «Реестр функциональности AM» `728802299`, новый релиз = новый ребёнок (актуальный: 1.7.0 = `728802300`), старые страницы не редактируются; обновить у родителя строку «Актуальный релиз». `content_file` только внутри Astra-воркспейса (MCP режет /tmp). xlsx attach is manual (MCP `upload_attachment` currently broken). The registry source lives in the **PM** sibling repo (NOT synced by Stage 0 — maintained directly).
 *Status:* `Stage 4 — capability-registry: N drift, M auto-fixed, K queued; views regenerated, Confluence updated`.
@@ -87,7 +88,7 @@ commit; a `[FAIL]` blocks it. For the C2 flow pages run it with
 **Stage 6 — docs audit.** Invoke `am-docs-audit` in `check` mode (it calls `prune` in check mode at the end). Signals 1–3 are commands in the main session; signals 4–8 go to light read-only subagents, one per batch of docs, each returning `{file · signal · evidence · proposed action}` rows. Fold `[open]`-worthy items into the review queue.
 *Status:* `Stage 6 — docs-audit: N findings (by signal), prune: X stale, Y conflict`.
 
-**Stage 7 — summary.** Write `meta/reports/update-summary-YYYY-MM-DD.md` (existing format) + append **C2 Fix Results** (Stage 3), **Capability-registry** (Stage 4), and **Review queue (open)** (Stage 5). Commit profiles + C2 + registry + reports + queue.
+**Stage 7 — summary.** Write `meta/reports/update-summary-YYYY-MM-DD.md` (existing format) + append **C2 Fix Results** (Stage 3), **Capability-registry** (Stage 4), and **Review queue (open)** (Stage 5). Delete the previous `meta/reports/facts-*.md`: only the latest facts report is kept. Commit profiles + C2 + registry + reports + queue.
 
 **(Optional)** Run `am-research-index` in `check` mode; fold `⚠️[REVIEW]` + unindexed items into the summary's Review queue. Skip if registry unchanged.
 

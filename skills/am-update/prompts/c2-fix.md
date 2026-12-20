@@ -164,7 +164,7 @@ The owner must see, after each run, what was kept out of C2 and why. For every
 finding of the audit — applied or not — the fix summary carries one line in a
 section «Разделение находок»:
 
-    - **[service]** <finding> → C2 | C2-справка | профиль <repo> | очередь · <почему>
+    - **[service]** <finding> → C2 | профиль <repo> | очередь | никуда · <почему>
 
 The «почему» is a justification, not a label: which question decided it —
 «это связь между сервисами: X теперь принимает поток от Y», «внутреннее
@@ -173,19 +173,24 @@ The «почему» is a justification, not a label: which question decided it 
 
 Where a finding goes (owner's decision, 20.12.2026):
 
+- **никуда** — the default. An internal mechanism of one repository, a config
+  key, a limit that changes nothing between services: its home is the code. It
+  goes to the handover document for the repository owners, and the team writes
+  it into their own `AGENTS.md` if they need it. A retelling of the code is not
+  moved from document to document.
 - **C2** — what the reader of the architecture must know: connections between
-  services, data flow.
-- **C2-справка.md** — operator facts: how a service behaves on failure, a full
-  disk, a queue limit. They do not go to the profile any more.
+  services, data flow. A fact about how services behave towards each other on
+  failure goes to the block «Что важно знать» of that flow.
 - **профиль** — only what an agent opening someone else's repository needs and
-  cannot find in that repository: role, contracts with neighbours, a trap
-  verified against the code. Internal mechanisms stay in the code, a retelling
-  of the repo's `AGENTS.md` is not written.
+  cannot find in that repository: a contract with neighbours, a trap verified
+  against the code. The agent names the file that confirms it, the profile
+  passes `doc_budget_lint.py --profile`, or the fact does not go there.
 - **очередь** — needs the owner's choice.
 
-`C2-справка.md` is close to its size budget: before adding, check with
-`doc_budget_lint.py`. What does not fit goes to the queue with the ready
-sentence, not to the profile.
+When a document is being closed or slimmed, its facts are not migrated into
+profiles or C2 «so nothing is lost». A fact enters a document when someone hit
+it and verified it against the code, not when an old document is taken apart.
+The old text stays in git.
 
 If a finding goes to the profile but a case can be made for C2 — the reader
 could lose data, the failure is silent, a connection between services is
@@ -194,8 +199,8 @@ involved — propose the C2 sentence in the same line: «предложение 
 add; the agent does not add them on its own.
 
 The run summary gets one status line:
-`Stage 3 — findings split: A to C2, B to profiles, C queued, D proposed for C2`.
-D is zero — say so; an empty list is a result too.
+`Stage 3 — findings split: A to C2, B to profiles, C queued, D nowhere, E proposed for C2`.
+D and E are often the largest and zero respectively — say so; an empty list is a result too.
 - **Edit rewires a whole flow** (broad semantic change) → queue even if code-wins; flag HIGH-for-review in summary.
 - **Maker/checker disagree on facts** → REJECT, queue.
 - **Stable keys, never file line numbers.** Subagents get a drift or a

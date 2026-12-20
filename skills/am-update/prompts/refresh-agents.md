@@ -5,12 +5,13 @@ Follow these steps in order.
 ## Step 1: Sync repos and collect facts
 
 ```bash
-./sync-repos.sh --force
+./sync-repos.sh                 # fast-forward pull of every repo
+./sync-repos.sh --force <repo>  # only for a repo that diverged, one by one
 ./meta/scripts/collect-repo-facts.sh
 ```
 
-`sync-repos.sh --force` brings all repos to server state (correct branch, latest commits); repos with uncommitted changes are skipped with `[DIRTY]` — commit or stash them first (preview: `--dry-run` after a fetch).
-After completion, a facts report will be at `meta/reports/facts-YYYY-MM-DD.md` (today's date).
+`sync-repos.sh --force` resets a repo to server state and throws away local commits. `--dry-run` does not `fetch`: its «up to date» means «up to date with the last fetch» (19.12: fifteen clones were 1–346 commits behind for the whole audit). So pull every repo first, and use `--force` only for a repo that diverged, after checking `git log origin/<branch>..HEAD` is empty. Repos with uncommitted changes are skipped with `[DIRTY]` — commit or stash them first.
+After completion, a facts report will be at `meta/reports/facts-YYYY-MM-DD.md` (today's date). Only the latest report is kept: delete the previous `meta/reports/facts-*.md` in the same commit.
 
 ## Step 1b: Cover every cloned repo
 
@@ -52,12 +53,19 @@ contracts with neighbours, traps verified against the code. Fix mismatches in:
 
 Do not add to the profile: file trees, endpoint lists, configuration dumps,
 file line references, internal mechanisms, history, a retelling of the repo's
-`AGENTS.md`. Operator facts (behaviour on failure, a full disk, a queue limit)
-go to `C2-справка.md` in `analytics-hub`. A profile over 12 КБ is not grown:
-either something is removed or the fact goes elsewhere.
+`AGENTS.md`. Operator facts (behaviour on failure, a full disk, a queue limit) do not go to the profile. One about a connection between services goes to the block «Что важно знать» in `analytics-hub/internal_docs/docs/Архитектура/C2-контейнеры.md`; one about the internals of a single repository goes nowhere — the code is its home.
 
-New profiles are created from `TEMPLATE.md` in the same five sections. The
-heading `## Контракты с соседями` is the one `collect-repo-facts.sh` reads.
+A trap enters the profile only verified against the code. The agent that adds a trap names the file where the code confirms it; a trap without that confirmation is not written and not kept «just in case» (owner's decision, 20.12.2026). A trap that no longer holds is removed, not annotated.
+
+The profile is checked by the machine, not by words in a prompt:
+
+```bash
+python3 meta/scripts/doc_budget_lint.py meta/repos/<name>.md --profile
+```
+
+It fails on a profile over 12 КБ and on any `file.go:123`. Run it on every profile the run touched; a `[FAIL]` blocks the commit. A fact that does not fit the ceiling does not go to the profile.
+
+New profiles are created from `TEMPLATE.md` in the same five sections. The heading `## Контракты с соседями` is the one `collect-repo-facts.sh` reads.
 
 Priority focus:
 1. Repos with HIGH drift (>50 commits since last refresh) — check project structure first

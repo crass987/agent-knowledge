@@ -14,7 +14,9 @@ additionalContext — рядом с результатом команды. Ни�
 Один механизм на все дома: файл лежит в agent-knowledge/hooks/, в проекте —
 симлинк .claude/hooks/yt-ticket-advisor.py и строка в .claude/settings.json
 (PreToolUse, matcher Bash). Линтер берётся из .claude/skills/yt/ticket-lint.py
-проекта (корень — $CLAUDE_PROJECT_DIR); нет скилла — хук молчит.
+проекта (корень — $CLAUDE_PROJECT_DIR). В ворктри относительный симлинк скилла
+не разрешается — тогда линтер ищется в главном чекауте того же репозитория
+(git rev-parse --git-common-dir). Нет линтера — хук молчит.
 
 Говорит только при положительном доказательстве: текст есть, линтер
 запустился и написал наблюдения. Файл --desc нечитаем, описания нет, линтер
@@ -33,9 +35,10 @@ import tempfile
 
 # Тела heredoc'ов — не команда (в сценариях может упоминаться «yt create»).
 HEREDOC = re.compile(r"<<-?\s*['\"]?(\w+)['\"]?\n.*\n\1(?![\w])", re.S)
-# вызов yt: токен, кончающийся на yt, затем create/edit
-YT_WRITE = re.compile(r"(?m)(?:^|[;&|]\s*)(\$?[\w./-]*[yY][tT])\s+(create|edit)\b")
-DESC = re.compile(r"--desc\s+(\"[^\"]*\"|'[^']*'|\S+)")
+# вызов yt: токен, кончающийся на yt (можно с интерпретатором), затем create/edit
+YT_WRITE = re.compile(r"(?m)(?:^|[;&|]\s*)(?:(?:python3?|bash|sh)\s+)?"
+                      r"(\$?[\w./-]*[yY][tT])\s+(create|edit)\b")
+DESC = re.compile(r"--desc(?:\s+|=)(\"[^\"]*\"|'[^']*'|\S+)")
 
 LEAD = ("Наблюдения советчика по тексту тикета (скилл yt, «Как писать тикет»). "
         "Это наблюдения о форме, а не запрет: решает автор, текст под них не "
@@ -62,10 +65,24 @@ def desc_texts(cmd):
     return texts
 
 
+def advisor_paths(root):
+    """Где искать линтер: проект, затем его главный чекаут (для ворктри)."""
+    yield os.path.join(root, ".claude", "skills", "yt", "ticket-lint.py")
+    try:
+        common = subprocess.run(["git", "-C", root, "rev-parse", "--git-common-dir"],
+                                capture_output=True, text=True, timeout=5).stdout.strip()
+    except Exception:
+        return
+    if common:
+        main = os.path.dirname(os.path.abspath(os.path.join(root, common)))
+        if os.path.abspath(main) != os.path.abspath(root):
+            yield os.path.join(main, ".claude", "skills", "yt", "ticket-lint.py")
+
+
 def advice(root, texts):
     """Наблюдения линтера по текстам описаний или пустая строка."""
-    lint = os.path.join(root, ".claude", "skills", "yt", "ticket-lint.py")
-    if not os.path.isfile(lint):
+    lint = next((path for path in advisor_paths(root) if os.path.isfile(path)), None)
+    if lint is None:
         return ""
     try:
         with tempfile.NamedTemporaryFile("w", suffix=".md", delete=False,

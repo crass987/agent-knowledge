@@ -6,6 +6,7 @@ additionalContext, решения о команде он не принимает
 """
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -132,6 +133,39 @@ def test_silent_when_linter_fails(tmp_path):
     assert _run(root, f"yt create --summary S --desc {desc}") == ""
 
 
+def test_desc_with_equals_sign(tmp_path):
+    root = _project(tmp_path)
+    desc = tmp_path / "d.md"
+    desc.write_text("текст\n")
+    assert "нет блока" in _context(_run(root, f"yt create --summary S --desc={desc}"))
+
+
+def test_interpreter_prefix(tmp_path):
+    root = _project(tmp_path)
+    desc = tmp_path / "d.md"
+    desc.write_text("текст\n")
+    assert "нет блока" in _context(_run(root, f"python3 /x/yt-cli/yt create --summary S --desc {desc}"))
+
+
+def test_worktree_falls_back_to_main_checkout(tmp_path):
+    """В ворктри симлинк скилла не разрешается — линтер берётся из главного чекаута."""
+    main = tmp_path / "main"
+    main.mkdir()
+    git = ["git", "-C", str(main), "-c", "user.email=t@t", "-c", "user.name=t"]
+    subprocess.run(git + ["init", "-q"], check=True)
+    skills = main / ".claude" / "skills" / "yt"
+    skills.mkdir(parents=True)
+    (skills / "ticket-lint.py").write_text("#!/usr/bin/env python3\n" + TALKATIVE)
+    subprocess.run(git + ["add", "-A"], check=True)
+    subprocess.run(git + ["commit", "-q", "-m", "init"], check=True)
+    worktree = tmp_path / "worktrees" / "wt"
+    subprocess.run(git + ["worktree", "add", "-q", str(worktree)], check=True)
+    shutil.rmtree(worktree / ".claude" / "skills" / "yt")  # как битый симлинк в ворктри
+    desc = tmp_path / "d.md"
+    desc.write_text("текст\n")
+    assert "нет блока" in _context(_run(worktree, f"yt create --summary S --desc {desc}"))
+
+
 def test_real_linter_end_to_end(tmp_path):
     """С настоящим ticket-lint.py из yt-cli, если он лежит рядом на этой машине."""
     if not REAL_LINT.is_file():
@@ -147,6 +181,6 @@ def test_real_linter_end_to_end(tmp_path):
     assert "нет блока «Что не так»" in context
 
     good = tmp_path / "good.md"
-    good.write_text("**Что не так.** нет кнопки\n**Что делаем.** кнопка\n"
+    good.write_text("**Что не так.** нет кнопки\n**Что делаем.** я хочу кнопку удаления\n"
                     "**Как проверить.** нажать — сохранено\n")
     assert _run(root, f"yt create --project KIM --summary S --desc {good}") == ""

@@ -111,7 +111,7 @@ bulk_update_issues(issue_keys=[...opex-виды...],  fields={"customfield_13600
 3. Сверь счётчики: собрано N, классифицировано N, записано N; расхождения объясни поимённо.
 4. Для since-last — две закрывающие проверки. Ожидание по первой: пусто, кроме пропущенных эпиков.
    - Дыры: `project = <PROJECT> AND worklogDate >= "<start>" AND timespent > 0 AND (cf[22202] is EMPTY OR cf[13600] is EMPTY)`.
-   - Несоответствие на тикетах (будущие строки «Вид работ не соответствует аккаунту»): `project = <PROJECT> AND timespent > 0 AND ((cf[22202] in ("Develop Roadmap", "Certification") AND cf[13600] = ASMON-OPEX) OR (cf[22202] in ("Internal", "Support", "Custom Develop", "Business Research", "Installation") AND cf[13600] = ASMON-CAPEX))`. Правленную руками раскладку не затирать, показать владельцу (MON-4697: владелец 09.09.2026 сам поставил Develop Roadmap + OPEX).
+   - Несоответствие на тикетах (будущие строки «Вид работ не соответствует аккаунту»): `project = <PROJECT> AND timespent > 0 AND ((cf[22202] in ("Develop Roadmap", "Certification") AND cf[13600] = ASMON-OPEX) OR (cf[22202] in ("Internal", "Support", "Custom Develop", "Business Research", "Installation") AND cf[13600] = ASMON-CAPEX))`. Правленную руками раскладку не затирать, показать владельцу: расхождение лечат тем полем, которое ставил прогон (MON-4697: 09.09.2026 владелец сменил Account на OPEX, 29.12.2026 «Вид работ» сведён к Internal).
 5. Для MONEY-арбитража — Tempo-выгрузка, порядок чтения в «Параметрах прогона», п. 4 дельта-контроля.
 
 ### 6. Артефакт сомнительных
